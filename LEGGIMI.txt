@@ -1,0 +1,52 @@
+RadioLog TABLET Cloud 8.0a BETA - prima fase autonoma
+====================================================
+
+Questi file costituiscono un sito statico installabile, separato da
+RadioLog-Mobile e dalla versione TABLET 7.2g. Nessun Python sul PC.
+Non aprire gli HTML con doppio clic: usare l'indirizzo HTTPS di GitHub Pages.
+
+Funzioni di questa fase:
+- Stazione: registri locali, backup, modifica/cancellazione dei QSO, export;
+  accesso e sincronizzazione tramite il cloud Supabase esistente del Mobile,
+  con lo stesso account. Accesso cloud da collaudare con un registro di prova.
+- Contest/Award/SWL: registrazione e gestione locale nel browser, export e
+  backup. NON sincronizzati al cloud in questa fase.
+- Cache offline: dopo aver aperto il menu online attendere "File offline
+  pronti" e aprire una volta i registri. In Chrome "Installa e crea
+  scorciatoia" > "Installa" se disponibile. Testare con PC spento
+  e Internet disattivato. Non cancellare i dati di Chrome.
+- I collegamenti RBN/DXFUN, QRZ/eQSL, JTDX, CAT, HamQTH, calendario
+  online e UDP HamAward richiedono un servizio remoto: non disponibili
+  in autonomia in questa prima fase. Il codice del cluster 7.2g resta
+  nella versione locale, che va conservata.
+
+Pubblicazione GitHub Pages (nuovo repository, non il Mobile)
+1. Accedere a GitHub e creare RadioLog-Tablet.
+2. Estrarre lo ZIP; caricare solo i file al suo interno nella radice
+   del nuovo repository, non la cartella esterna o lo ZIP.
+3. Commit changes. In Settings > Pages, Source: Deploy from a branch;
+   Branch: main, / (root); Save.
+4. Attendere la conferma di pubblicazione e aprire l'indirizzo indicato.
+   Previsto: https://iz2gmq.github.io/RadioLog-Tablet/
+5. Dal tablet aprire Chrome e il nuovo indirizzo. Attendere "File
+   offline pronti". Creare la nuova icona RadioLog Tablet.
+6. Prima provare senza collegare l'account cloud: registrare e
+   cancellare un QSO di prova. Per il test cloud, fare prima backup
+   completo dei registri esistenti, accedere con il proprio account
+   RadioLog e usare un registro di prova distinto.
+
+GitHub Pages e' pubblico: non caricare log personali, file JSON di backup,
+password, chiavi API private, o altri dati personali sul repository.
+La chiave publishable di Supabase e' una chiave pubblica per il browser,
+non una password. Il cloud deve mantenere attive le regole RLS per utente.
+Non inserire mai password/chiavi private nel codice.
+I dati del nuovo sito sono separati da RadioLog Mobile tramite prefisso
+dedicato. L'accesso cloud va fatto una sola volta sul nuovo sito.
+I dati locali della 7.2g non vengono copiati automaticamente. Conservare
+i backup prima di qualsiasi migrazione. Utilizzare un solo tab RadioLog
+Tablet per volta; preferire backup periodici, la memoria del browser
+puo' essere rimossa dal sistema.
+
+Collaudo: controlli sintattici JS, cache offline e flusso cloud
+simulati, registri locali e duplicati. Installazione su Android e
+sincronizzazione sul vero account non ancora verificate.
