@@ -255,4 +255,47 @@ btn.onclick=async()=>{if(spotApplying)return;spotApplying=true;++spotEpoch;btn.d
 try{const d=await api('cluster/connect',{source:sel.value,dx_node:node.value,call:clusterLogin(val('station'))});if(!d.ok||typeof d.generation!=='number'||typeof d.dx_node!=='string'||!d.received_by_source)throw Error('Server Multi-Cluster non aggiornato');delete sel.dataset.dirty;delete node.dataset.dirty;updateContestSource(d);}
 catch(e){$('multiStatus').textContent=e.message;}finally{spotApplying=false;btn.disabled=sel.disabled=node.disabled=false;spotRefresh();}};
 $('clusterStatus').textContent=RL_REMOTE_UNAVAILABLE;$('multiStatus').textContent=RL_REMOTE_UNAVAILABLE;sel.disabled=node.disabled=btn.disabled=true;})();
-</script><script>window.addEventListener('load',()=>{const p=document.createElement('p');p.style.color='#ffd482';p.textContent='TABLET 8.0a · Contest/Award e SWL salvati solo su questo dispositivo. Cloud Stazione separato; servizi remoti da collegare.';document.querySelector('header').append(p);for(const id of ['calendarRefresh','hqTest65','auto']){const e=document.getElementById(id);if(e){e.disabled=true;e.title=RL_REMOTE_UNAVAILABLE;}}});</script>
+</script><script>window.addEventListener('load',()=>{const p=document.createElement('p');p.style.color='#ffd482';p.textContent='TABLET 8.0b · Contest Cloud attivabile per registro. Award e SWL restano locali. Multi-Cluster remoto da configurare.';document.querySelector('header').append(p);for(const id of ['calendarRefresh','hqTest65','auto']){const e=document.getElementById(id);if(e){e.disabled=true;e.title=RL_REMOTE_UNAVAILABLE;}}});</script>
+<script src="contest-cloud.js"></script>
+<script>
+(()=>{
+ const C=RLContestCloudCore, storage=rlStorage, rawApi=api;
+ let applying=false,inFlight=0;
+ const touches=path=>['save','edit','delete','contest/register','award/register'].includes(path);
+ api=async(path,data)=>{
+  if(path==='contest/register'&&window.rlContestCloudGuard)window.rlContestCloudGuard(data);
+  if(applying&&touches(path))throw Error('Applicazione aggiornamento cloud: attendi un secondo e riprova');
+  if(touches(path))inFlight++;
+  try{return await rawApi(path,data)}finally{if(touches(path))inFlight--}
+ };
+ function scope(){return val('activity')==='Contest'&&!swOn()?{station:val('station').toUpperCase(),event:val('event')}:null;}
+ function eventProfiles(s){return Object.fromEntries(Object.entries(profiles).filter(([k])=>{try{return JSON.parse(k)[0]===s.event}catch{return false}}));}
+ function normRows(all,s){return all.filter(r=>r.role==='Contest'&&r.station===s.station&&r.event===s.event);}
+ async function read(s){return {rows:normRows(await rawApi('log'),s),profiles:eventProfiles(s)};}
+ async function apply(s,expected,payload){
+  if(applying||inFlight)throw Error('QSO in scrittura: riprovo al prossimo ciclo');
+  applying=true;
+  try{
+   if(!C.eq(C.normalize(await read(s),s),expected))throw Error('Registro locale cambiato: riprovo senza sovrascrivere');
+   // The server/local runtime separately checks expected rows under its storage lock.
+   const result=await rawApi('contest/cloudapply',{station:s.station,event:s.event,expected:expected.rows,rows:payload.rows});
+   if(!Array.isArray(result.rows))throw Error('Applicazione locale non confermata');
+   rows=result.rows;nextSerial();
+   if(!C.eq(eventProfiles(s),expected.profiles))throw Error('Profilo cambiato durante la sincronizzazione: riprovo');
+   const next={...profiles};for(const k of Object.keys(eventProfiles(s)))delete next[k];Object.assign(next,payload.profiles);
+   storage.setItem('rlProfiles',JSON.stringify(next));profiles=next;
+   nextSerial();
+  }finally{applying=false}
+ }
+ function nextSerial(){next();update();ruleLoad();}
+ async function open(s){
+  if(!scope())throw Error('Passa prima alla modalità Contest');
+  $('station').value=s.station;$('station').dispatchEvent(new Event('input'));
+  const k='rlContestRegisters:'+s.station,names=JSON.parse(storage.getItem(k)||'[]');
+  storage.setItem(k,JSON.stringify([...new Set([...names,s.event])]));
+  $('event').value=s.event;$('event').dispatchEvent(new Event('input'));rows=await rawApi('log');nextSerial();
+ }
+ installRadioLogContestCloud({storage,scope,read,apply,open});
+})();
+</script>
+

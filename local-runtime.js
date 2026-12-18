@@ -1,11 +1,11 @@
-/* RadioLog Tablet 8.0a: independent storage on this origin. */
+/* RadioLog Tablet 8.0b: independent storage on this origin. */
 'use strict';
 const rlStorage = Object.freeze({
   getItem(key) { return localStorage.getItem('radiolog_tablet8:' + key); },
   setItem(key, value) { localStorage.setItem('radiolog_tablet8:' + key, value); },
   removeItem(key) { localStorage.removeItem('radiolog_tablet8:' + key); }
 });
-const RL_REMOTE_UNAVAILABLE = 'Non disponibile nella Beta 8.0a: servizio cloud dedicato da configurare';
+const RL_REMOTE_UNAVAILABLE = 'Non disponibile nella Beta 8.0b: servizio remoto da configurare';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
@@ -53,6 +53,24 @@ const rlLocalApi = (() => {
     if(path==='save'){const r={...q,id:crypto.randomUUID(),udp:'Non inviato'};validate(r,rows);rows.push(r);save(db,rows);return r;}
     if(path==='edit'){const old=rows.find(r=>r.id===q.id);if(!old)throw Error('QSO non trovato');const r={...old};for(const k of ['call','utc','freq','mode','sent','recv','exchange','serial','ownProvince','contestRule'])if(Object.hasOwn(q,k))r[k]=q[k];validate(r,rows);save(db,rows.map(x=>x.id===r.id?r:x));return r;}
     if(path==='delete'){if(!rows.some(r=>r.id===q.id))throw Error('QSO non trovato');save(db,rows.filter(r=>r.id!==q.id));return {message:'QSO eliminato'};}
+    if(path==='contest/cloudapply'){
+      if(!/^[A-Z0-9/]{3,24}$/.test(q.station||'')||!q.event?.trim()||q.event.length>180||!Array.isArray(q.expected)||!Array.isArray(q.rows))throw Error('Registro cloud non valido');
+      const match=r=>r.role==='Contest'&&r.station===q.station&&r.event===q.event;
+      const canonical=x=>x===undefined?'undefined':x===null?'null':Array.isArray(x)?'['+x.map(canonical).join(',')+']':typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}':JSON.stringify(x);
+      const sorted=a=>[...a].sort((a,b)=>a.id.localeCompare(b.id));
+      const prior=rows.filter(match);
+      if(canonical(sorted(prior))!==canonical(sorted(q.expected)))throw Error('Registro locale cambiato: riprova');
+      const outside=rows.filter(r=>!match(r)),ids=new Set(outside.map(r=>r.id));
+      for(const r of q.rows){
+        if(!match(r)||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(r.id||'')||ids.has(r.id))throw Error('ID o registro non valido');
+        ids.add(r.id);validate(r,q.rows);
+      }
+      if(canonical(sorted(prior))!==canonical(sorted(q.rows))){
+        rlStorage.setItem('cloud_premerge:'+JSON.stringify([q.station,q.event]),JSON.stringify(prior));
+        rows=[...outside,...q.rows];save(db,rows);
+      }
+      return {rows};
+    }
     if(path==='contest/register'||path==='award/register') {
       const isContest=path==='contest/register', role=isContest?'Contest':q.role;
       if(!['Contest','Hunter','Attivatore'].includes(role)||(!isContest&&role==='Contest')||!['backup','rename','delete'].includes(q.action)||!q.event?.trim()||!q.station?.trim())throw Error('Registro non valido');
