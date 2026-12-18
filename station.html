@@ -388,16 +388,50 @@ let snapshot=JSON.parse(JSON.stringify(qso));
 function save(next){try{qso=next;refresh();return true}catch(e){return false}}
 const base='https://vdyxhzqqymfqlapxbkhr.supabase.co', api='sb_publishable_PJEo2Moe-oOyhQzZfuXTxw_5dzps1_W';
 const metaKey=key+'_sync_v2', sessionKey=key+'_session_v2';
-let meta=JSON.parse(rlStorage.getItem(metaKey)||'{"owner":null,"pending":{}}'), session=JSON.parse(rlStorage.getItem(sessionKey)||'null'), busy=false, again=false;
+let meta=JSON.parse(rlStorage.getItem(metaKey)||'{"owner":null,"pending":{}}'), session=JSON.parse(rlStorage.getItem(sessionKey)||'null'), busy=false, again=false, loginError='';
 function persist(){rlStorage.setItem(metaKey,JSON.stringify(meta))}
 function status(t){$('cloudStatus').textContent=t}
 function ui(){ $('cloudLoginBox').hidden=!!session; $('cloudLogout').hidden=!session; $('cloudAccount').textContent=session?'Account cloud: '+(session.user?.email||'sessione memorizzata'):'Accesso cloud non effettuato'; }
 function track(next){const old=new Map(snapshot.map(q=>[q.id,q]));for(const q of next){if(JSON.stringify(old.get(q.id))!==JSON.stringify(q))meta.pending[q.id]={id:q.id,data:q,deleted:false,updated_at:new Date().toISOString(),rev:newQsoId()};old.delete(q.id)}for(const q of old.values())meta.pending[q.id]={id:q.id,data:q,deleted:true,updated_at:new Date().toISOString(),rev:newQsoId()};persist();setTimeout(sync,0)}
-async function request(path,method='GET',body,token){const r=await fetch(base+path,{signal:AbortSignal.timeout(15000),method,headers:{apikey:api,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json',...(method==='POST'&&path.startsWith('/rest/')?{Prefer:'resolution=merge-duplicates,return=minimal'}:{})},...(body?{body:JSON.stringify(body)}:{})});const t=await r.text();if(!r.ok)throw Error('HTTP '+r.status+' '+t.slice(0,200));return t?JSON.parse(t):null}
+async function request(path,method='GET',body,token){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ try{
+  const r=await fetch(base+path,{signal:controller.signal,method,headers:{apikey:api,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json',...(method==='POST'&&path.startsWith('/rest/')?{Prefer:'resolution=merge-duplicates,return=minimal'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  const t=await r.text();let data=null;
+  try{data=t?JSON.parse(t):null}catch{if(r.ok)throw Error('Risposta cloud non valida');}
+  if(!r.ok){
+   const code=String(data?.error_code||data?.code||data?.error||'').replace(/[^a-zA-Z0-9_]/g,'').slice(0,60);
+   const detail=code==='invalid_credentials'?'E-mail o password non riconosciute':code==='email_not_confirmed'?'E-mail non confermata':code==='over_request_rate_limit'?'Troppi tentativi, attendi prima di riprovare':code||'Richiesta rifiutata dal servizio cloud';
+   throw Error('HTTP '+r.status+' · '+detail);
+  }
+  return data;
+ }catch(e){
+  if(e.name==='AbortError'||e.name==='TimeoutError')throw Error('Timeout: il cloud non ha risposto entro 20 secondi');
+  if(e instanceof TypeError)throw Error('Rete non raggiungibile: controlla Internet, Wi-Fi e accesso al servizio cloud');
+  throw e;
+ }finally{clearTimeout(timer);}
+}
 function setSession(s){session={...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};rlStorage.setItem(sessionKey,JSON.stringify(session));ui()}
-$('cloudLogin').onclick=async()=>{if(busy)return;busy=true;try{const s=await request('/auth/v1/token?grant_type=password','POST',{email:$('cloudEmail').value.trim(),password:$('cloudPassword').value});if((meta.owner&&meta.owner!==s.user.id)||(ml.owner&&ml.owner!==s.user.id))throw Error('Archivio associato a un altro utente');setSession(s);$('cloudPassword').value='';status('Accesso riuscito')}catch(e){status('Accesso: '+e.message)}finally{busy=false}sync()};
-$('cloudLogout').onclick=()=>{if(busy)return;session=null;rlStorage.removeItem(sessionKey);ui();status('Disconnesso · archivio locale conservato')};
-async function syncMain(){if(window.activeExtraLog)return;if(busy){again=true;return}if(!session||!navigator.onLine){status('Archivio locale · '+Object.keys(meta.pending).length+' modifiche in attesa');return}busy=true;try{status('Sincronizzazione…');if(!session.expires_at||session.expires_at<Date.now()/1000+90)setSession(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));const uid=session.user.id;if((meta.owner&&meta.owner!==uid)||(ml.owner&&ml.owner!==uid))throw Error('Utente diverso');if(!meta.owner){meta.owner=uid;for(const q of qso)if(!meta.pending[q.id])meta.pending[q.id]={id:q.id,data:q,deleted:false,updated_at:new Date().toISOString(),rev:newQsoId()};persist()}
+$('cloudLogin').onclick=async()=>{
+ if(busy){status('Attendi: operazione cloud in corso');return;}
+ loginError='';
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
+ if(!navigator.onLine){loginError='Accesso non disponibile: tablet offline. Riattiva Internet.';status(loginError);return;}
+ if(!email||!password){loginError='Inserisci e-mail e password del cloud RadioLog.';status(loginError);return;}
+ busy=true;const button=$('cloudLogin');button.disabled=true;button.textContent='Accesso in corso…';status('Connessione al cloud…');
+ let ok=false;
+ try{
+  const s=await request('/auth/v1/token?grant_type=password','POST',{email,password});
+  if(!s?.user?.id||!s.access_token)throw Error('Risposta di accesso non valida');
+  if((meta.owner&&meta.owner!==s.user.id)||(ml.owner&&ml.owner!==s.user.id))throw Error('Archivio associato a un altro utente');
+  setSession(s);$('cloudPassword').value='';status('Accesso riuscito');ok=true;
+ }catch(e){
+  loginError='Accesso non riuscito: '+e.message;status(loginError);
+ }finally{busy=false;button.disabled=false;button.textContent='Accedi';}
+ if(ok){loginError='';await sync();}
+};
+$('cloudLogout').onclick=()=>{if(busy)return;loginError='';session=null;rlStorage.removeItem(sessionKey);ui();status('Disconnesso · archivio locale conservato')};
+async function syncMain(){if(window.activeExtraLog)return;if(busy){again=true;return}if(!session||!navigator.onLine){status(!session&&loginError?loginError:'Archivio locale · '+Object.keys(meta.pending).length+' modifiche in attesa');return}busy=true;try{status('Sincronizzazione…');if(!session.expires_at||session.expires_at<Date.now()/1000+90)setSession(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));const uid=session.user.id;if((meta.owner&&meta.owner!==uid)||(ml.owner&&ml.owner!==uid))throw Error('Utente diverso');if(!meta.owner){meta.owner=uid;for(const q of qso)if(!meta.pending[q.id])meta.pending[q.id]={id:q.id,data:q,deleted:false,updated_at:new Date().toISOString(),rev:newQsoId()};persist()}
 const token=session.access_token;let remote=[];for(let offset=0;;offset+=500){let page=await request('/rest/v1/qso?user_id=eq.'+encodeURIComponent(uid)+'&select=id,data,deleted,updated_at&order=id&limit=500&offset='+offset,'GET',null,token);remote.push(...page);if(page.length<500)break}const map=new Map(remote.map(r=>[r.id,r]));const sent=Object.values(meta.pending);for(let i=0;i<sent.length;i+=100){const batch=sent.slice(i,i+100), writes=[];for(const r of batch){const existing=map.get(r.id);if(!existing||Date.parse(existing.updated_at)<=Date.parse(r.updated_at)){const {rev,...row}=r;writes.push({...row,user_id:uid});}}if(writes.length)await request('/rest/v1/qso?on_conflict=id','POST',writes,token);for(const row of writes)map.set(row.id,row);for(const r of batch)if(meta.pending[r.id]?.rev===r.rev)delete meta.pending[r.id];persist();}
 const merged=new Map([...map.values()].filter(r=>!r.deleted).map(r=>[r.id,{...r.data,id:r.id}]));for(const r of Object.values(meta.pending)){if(r.deleted)merged.delete(r.id);else merged.set(r.id,r.data)}cloudApplying=true;try{if(!save([...merged.values()].sort((a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time))))throw Error('Archivio locale non salvato');persist()}finally{cloudApplying=false}status('Sincronizzato · '+qso.length+' QSO · '+new Date().toLocaleTimeString());}catch(e){status('Sincronizzazione non riuscita: '+e.message+' · archivio locale disponibile')}finally{busy=false;if(again){again=false;setTimeout(sync,0)}}}
 $('restoreBackup').onclick=()=>$('restoreFile').click();
@@ -497,7 +531,7 @@ function mlScan(){const current={};for(const [id,l] of Object.entries(extraLogs)
 async function mlRead(table,uid,token){let rows=[];for(let offset=0;;offset+=500){const page=await request('/rest/v1/'+table+'?user_id=eq.'+uid+'&order=id&limit=500&offset='+offset,'GET',null,token);rows.push(...page);if(page.length<500)return rows;}}
 async function mlSync(){if(busy||!session||!navigator.onLine)return;busy=true;try{if(!session.expires_at||session.expires_at<Date.now()/1000+90)setSession(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));const uid=session.user.id,token=session.access_token;if((ml.owner&&ml.owner!==uid)||(meta.owner&&meta.owner!==uid))throw Error('Archivio associato a un altro utente');ml.owner=uid;mlScan();$('mlStatus').textContent='Sincronizzazione registri in corso…';const [logs,rows]=await Promise.all([mlRead('radiolog_logs',uid,token),mlRead('radiolog_multilog_qso',uid,token)]);const maps={l:new Map(logs.map(r=>[r.id,r])),q:new Map(rows.map(r=>[r.id,r]))};mlScan();for(const type of ['l','q']){const map=maps[type],entries=Object.entries(ml.pending).filter(([k])=>k[0]===type);for(let i=0;i<entries.length;i+=100){const batch=entries.slice(i,i+100),writes=[];for(const [k,r] of batch){const old=map.get(r.id);if(!old||Date.parse(old.updated_at)<=Date.parse(r.updated_at)){const {rev,...row}=r;writes.push({...row,user_id:uid});}}if(writes.length)await request('/rest/v1/'+(type==='l'?'radiolog_logs':'radiolog_multilog_qso')+'?on_conflict=id','POST',writes,token);for(const row of writes)map.set(row.id,row);for(const [k,r] of batch)if(ml.pending[k]?.rev===r.rev)delete ml.pending[k];mlPersist();}}mlScan();for(const [k,r] of Object.entries(ml.pending))maps[k[0]].set(r.id,r);const next={};for(const r of maps.l.values())if(!r.deleted)next[r.id]={name:r.name,call:extraLogs[r.id]?.call||rlStorage.getItem('radiolog_call')||''};for(const id of Object.keys(next)){const rows=[...maps.q.values()].filter(r=>r.log_id===id&&!r.deleted).map(r=>({...r.data,id:r.id}));rlStorage.setItem('radiolog_extra_'+id,JSON.stringify(rows));}for(const id of Object.keys(extraLogs))delete extraLogs[id];Object.assign(extraLogs,next);storeExtraLogs();ml.seen={};for(const [id,l] of Object.entries(extraLogs)){ml.seen['l:'+id]={id,name:l.name,deleted:false};for(const q of JSON.parse(rlStorage.getItem('radiolog_extra_'+id)||'[]'))ml.seen['q:'+q.id]={id:q.id,log_id:id,data:q,deleted:false};}mlPersist();mlApply();$('mlStatus').textContent='Registri sincronizzati · '+new Date().toLocaleTimeString();}catch(e){$('mlStatus').textContent='Registri: '+e.message;}finally{busy=false;if(again){again=false;setTimeout(sync,0);}}}
 async function sync(){await new Promise(r=>setTimeout(r,0));if(busy){again=true;return;}if(!window.activeExtraLog)await syncMain();await mlSync();}
-$('cloudSync').onclick=async()=>{if(!session){$('mlStatus').textContent='Accedi al cloud prima di sincronizzare';return;}if(!navigator.onLine){$('mlStatus').textContent='Offline · sincronizzazione non disponibile';return;}if(busy){again=true;$('mlStatus').textContent='Sincronizzazione in corso · richiesta accodata';return;}$('mlStatus').textContent='Sincronizzazione registri in corso…';try{await sync();}catch(e){$('mlStatus').textContent='Errore sincronizzazione: '+e.message;}};
+$('cloudSync').onclick=async()=>{if(!session){$('mlStatus').textContent='Accedi al cloud prima di sincronizzare';if(loginError)status(loginError);return;}if(!navigator.onLine){$('mlStatus').textContent='Offline · sincronizzazione non disponibile';return;}if(busy){again=true;$('mlStatus').textContent='Sincronizzazione in corso · richiesta accodata';return;}$('mlStatus').textContent='Sincronizzazione registri in corso…';try{await sync();}catch(e){$('mlStatus').textContent='Errore sincronizzazione: '+e.message;}};
 
 
 setInterval(()=>{if(!busy)mlScan()},1000);
@@ -593,7 +627,7 @@ catch(e){$('multiStatus').textContent=e.message;}finally{clusterApplying=false;b
 clusterReady=false;$('clusterStatus').textContent=RL_REMOTE_UNAVAILABLE;$('multiStatus').textContent=RL_REMOTE_UNAVAILABLE;sel.disabled=node.disabled=btn.disabled=true;})();
 </script><script>
 window.addEventListener('load',()=>{
-const note=document.createElement('p');note.className='rl72notice';note.textContent='TABLET 8.0a · archivio locale + cloud Stazione. RBN/DXFUN, CAT, QRZ/eQSL e JTDX non ancora collegati in autonomia.';document.querySelector('header').append(note);
+const note=document.createElement('p');note.className='rl72notice';note.textContent='TABLET 8.0a · correzione login 1 · archivio locale + cloud Stazione. RBN/DXFUN, CAT, QRZ/eQSL e JTDX non ancora collegati in autonomia.';document.querySelector('header').append(note);
 for(const id of ['openSettings','qrzDownload','qrzConfirm','openSpot','sendSpot']){const el=document.getElementById(id);if(el){el.disabled=true;el.title=RL_REMOTE_UNAVAILABLE;el.onclick=(ev)=>{ev.preventDefault();alert(RL_REMOTE_UNAVAILABLE);};}}
 });
 </script>

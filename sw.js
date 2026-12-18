@@ -1,9 +1,9 @@
 /* Cache only static RadioLog code, never QSO, account or API responses. */
-const CACHE='radiolog-tablet-8.0a-static-v1';
+const CACHE='radiolog-tablet-8.0a-static-v2-login';
 const ASSETS=['index.html','menu.html','station.html','contest-award.html','local-runtime.js','cty.dat','manifest.webmanifest','favicon.ico','radiolog-icon-192.png','radiolog-icon-512.png'];
 const base=new URL('./',self.location.href);
 const assetUrls=ASSETS.map(x=>new URL(x,base).href);
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(assetUrls)).then(()=>self.skipWaiting())));
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(assetUrls.map(url=>new Request(url,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('radiolog-tablet-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
