@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://vdyxhzqqymfqlapxbkhr.supabase.co; base-uri 'none'; form-action 'none'">
+<title>RadioLog · Recupero password cloud</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;background:#101827;color:#edf5ff;margin:0;padding:24px}main{max-width:530px;margin:6vh auto;background:#192a40;border:1px solid #38516f;border-radius:16px;padding:24px}h1{font-size:24px;color:#6de4d0;margin:0 0 16px}label{display:block;color:#b8cbe0;margin:13px 0 5px}input,button{width:100%;font:inherit;color:white;border:1px solid #47617d;border-radius:7px;min-height:48px;padding:10px}input{background:#102036}button{background:#087e69;cursor:pointer;margin-top:16px;font-weight:600}button:disabled{opacity:.55;cursor:default}#status{padding:10px 0;color:#ffd482;min-height:44px;overflow-wrap:anywhere}a{color:#6de4d0}[hidden]{display:none!important}.small{font-size:14px;color:#b8cbe0}
+</style>
+</head>
+<body><main>
+<h1>RadioLog · Recupero password cloud</h1>
+<p id="status" role="status" aria-live="polite"></p>
+<form id="requestForm">
+<p>Inserisci l'e-mail dell'account cloud RadioLog. Ti verrà inviato un link personale per scegliere una nuova password.</p>
+<label for="email">E-mail</label><input id="email" type="email" autocomplete="email" required>
+<button id="send" type="submit">Invia e-mail di recupero</button>
+</form>
+<form id="resetForm" hidden>
+<p id="account"></p>
+<label for="password">Nuova password</label><input id="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<label for="confirm">Ripeti la nuova password</label><input id="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<p class="small">Almeno 12 caratteri. Scegli una password nuova e conservala in un luogo sicuro. Gli altri dispositivi potrebbero richiedere un nuovo accesso.</p>
+<button id="save" type="submit">Salva nuova password</button>
+</form>
+<p><a href="./station.html">Torna a RadioLog TABLET</a></p>
+</main><script>
+'use strict';
+(()=>{
+ const base="https://vdyxhzqqymfqlapxbkhr.supabase.co", key="sb_publishable_PJEo2Moe-oOyhQzZfuXTxw_5dzps1_W";
+ const redirect='https://iz2gmq.github.io/RadioLog-Tablet/recupero.html';
+ const $=id=>document.getElementById(id);
+ const status=t=>$('status').textContent=t;
+ const requestForm=$('requestForm'),resetForm=$('resetForm');
+ let token='', busy=false;
+ // A recovery token is held only in this page's memory, then removed from the URL.
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const query=new URLSearchParams(location.search);
+ const access=fragment.get('access_token'), type=fragment.get('type');
+ const linkError=fragment.get('error')||query.get('error');
+ if(location.hash||location.search)history.replaceState(null,'',location.pathname);
+ async function api(path,method='GET',body,bearer){
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);
+   try{
+    const r=await fetch(base+'/auth/v1'+path,{method,signal:controller.signal,cache:'no-store',credentials:'omit',headers:{apikey:key,'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    let data=null;try{data=await r.json()}catch{}
+    if(!r.ok){
+      const code=String(data?.error_code||data?.code||'').replace(/[^a-zA-Z0-9_]/g,'').slice(0,60);
+      let message=code==='weak_password'?'La password non rispetta i requisiti del cloud.':code==='same_password'?'Scegli una password diversa dalla precedente.':r.status===429?'Troppi tentativi: aspetta prima di riprovare.':r.status===401?'Link scaduto o non valido: richiedi una nuova e-mail.':'Richiesta non riuscita (HTTP '+r.status+(code?' · '+code:'')+').';
+      throw Error(message);
+    }
+    return data;
+   }catch(e){if(e.name==='AbortError')throw Error('Tempo di attesa esaurito. Controlla Internet.');if(e instanceof TypeError)throw Error('Servizio cloud non raggiungibile. Controlla Internet.');throw e;}
+   finally{clearTimeout(timeout)}
+ }
+ requestForm.addEventListener('submit',async e=>{
+   e.preventDefault();if(busy)return;busy=true;$('send').disabled=true;
+   try{status('Invio in corso…');await api('/recover?redirect_to='+encodeURIComponent(redirect),'POST',{email:$('email').value.trim()});status('Richiesta inviata. Se l’account esiste, controlla la posta (anche Spam). Apri il link ricevuto, senza condividerlo.');}
+   catch(e){status(e.message)}
+   finally{busy=false;$('send').disabled=false}
+ });
+ resetForm.addEventListener('submit',async e=>{
+   e.preventDefault();if(busy||!token)return;
+   const password=$('password').value;
+   if(password.length<12||password.length>128||password!==$('confirm').value){status('Le password devono coincidere e avere almeno 12 caratteri.');return;}
+   busy=true;$('save').disabled=true;status('Salvataggio in corso…');
+   try{
+    const user=await api('/user','PUT',{password},token);
+    if(!user?.id)throw Error('Risposta cloud inattesa. Verifica prima di riprovare.');
+    token='';$('password').value=$('confirm').value='';resetForm.hidden=true;requestForm.hidden=true;
+    status('Password aggiornata. Ora puoi tornare a RadioLog e accedere con la nuova password.');
+   }catch(e){status(e.message)}
+   finally{busy=false;$('save').disabled=false}
+ });
+ if(linkError){status('Il link di recupero non è valido o è scaduto. Richiedine uno nuovo.');return}
+ if(access&&type==='recovery'){
+   requestForm.hidden=true;token=access;busy=true;status('Verifica del link personale…');
+   api('/user','GET',null,token).then(user=>{
+    if(!user?.id)throw Error('Link non valido');
+    $('account').textContent='Account cloud: '+(user.email||'confermato');
+    resetForm.hidden=false;status('Puoi scegliere la nuova password.');
+   }).catch(e=>{token='';requestForm.hidden=false;status(e.message+' Richiedi una nuova e-mail.')}).finally(()=>busy=false);
+ }else if(access||query.get('code')){status('Questo link non è un link di recupero valido per questa pagina. Richiedine uno nuovo.')}
+})();
+</script></body></html>

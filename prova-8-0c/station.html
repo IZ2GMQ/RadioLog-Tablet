@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RadioLog — Logbook radioamatoriale</title><script src="local-runtime.js"></script><script src="remote-cluster.js"></script>
+<link rel="manifest" href="manifest.webmanifest" >
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="radiolog-icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="radiolog-icon-192.png">
+<meta name="theme-color" content="#101827">
+<meta name="application-name" content="RadioLog">
+
+<style>
+:root{--bg:#101827;--panel:#18263b;--panel2:#20334d;--ink:#edf5ff;--muted:#a9bdd4;--cyan:#35d5e8;--blue:#568cff;--pink:#ed72bb;--green:#4bd6a0;--orange:#ffb454;--line:#304966}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12% 0%,#243b62 0,transparent 35%),linear-gradient(135deg,#101827,#14243a);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,Arial}
+header{padding:24px clamp(16px,4vw,48px);background:linear-gradient(100deg,#273d68,#184e68 55%,#52345f);border-bottom:1px solid #ffffff24}
+.brand{display:flex;align-items:center;gap:14px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;font-size:25px;color:#102037;font-weight:900}
+h1{font-size:clamp(23px,4vw,34px);margin:0}header p{margin:5px 0 0;color:#d7e9fa}.wrap{max-width:1250px;margin:auto;padding:22px clamp(12px,3vw,32px) 48px}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.card{background:linear-gradient(160deg,#1b2c43,#17253a);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 12px 30px #0003}
+.card h2{margin:0 0 14px;font-size:18px}.radio{grid-column:span 12}.logform{grid-column:span 12}.cluster{grid-column:span 12}.stats{grid-column:span 12}.history{grid-column:span 12}
+@media(max-width:850px){.radio,.logform{grid-column:span 12}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:120px;margin-bottom:12px}
+label{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+input,select,textarea{width:100%;border:1px solid #38516f;background:#0f1c2d;color:var(--ink);border-radius:10px;padding:11px 12px;font:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #35d5e822}
+button{border:0;border-radius:11px;padding:11px 15px;font-weight:750;cursor:pointer;color:#0b1b2a;background:linear-gradient(110deg,var(--cyan),#75a7ff)}
+button.secondary{background:#29415f;color:var(--ink);border:1px solid #46617f}button.green{background:linear-gradient(110deg,#4bd6a0,#a4e68c)}button.orange{background:linear-gradient(110deg,#ffb454,#ff8c78)}button.pink{background:linear-gradient(110deg,#ed72bb,#a58aff)}
+button:disabled{opacity:.45;cursor:not-allowed}.clusterFilters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px}.clusterFilters button{padding:8px 13px}.clusterFilters button.active{outline:2px solid var(--cyan);outline-offset:2px;box-shadow:0 0 0 3px #35d5e822}.status{padding:10px 12px;border-radius:10px;background:#0d1b2c;border:1px solid var(--line);color:var(--muted);margin:12px 0;font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8496aa;margin-right:7px}.dot.on{background:var(--green);box-shadow:0 0 12px var(--green)}
+.small{font-size:12px;color:var(--muted)}.freq{font-size:32px;font-weight:850;letter-spacing:.02em;color:var(--cyan);margin:10px 0}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.metric{padding:14px;border-radius:13px;background:#102037;border:1px solid var(--line)}.metric strong{font-size:24px;display:block}.metric span{font-size:12px;color:var(--muted)}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--cyan);font-size:11px;text-transform:uppercase;letter-spacing:.05em}td button{padding:6px 9px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#29415f;color:#cce5ff;font-size:11px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+.bandCall{display:inline-block;background:#f4f7fb;padding:2px 7px;border-radius:5px;font-weight:800}.bandLegend{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.bandColorGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.bandColorGrid input{padding:2px;height:34px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><div style="padding:12px;background:#172a43;color:white;font:16px system-ui">RadioLog TABLET 7.2g · <select aria-label="Attività" style="width:auto" onchange="if(this.value){if(parent!==window&&parent.navigate)parent.navigate(this.value);else location.href=this.value}"><option value="">Cambia attività…</option><option value="station.html">Stazione</option><option value="contest-award.html?mode=Contest">Contest</option><option value="contest-award.html?mode=Award">Award</option></select> <a style="color:#6de4d0" href="menu.html" onclick="if(parent!==window&&parent.navigate){event.preventDefault();parent.navigate('menu.html')}">Menu generale</a></div>
+<header><div class="brand"><div class="logo">📻</div><div><h1 id="heading">RadioLog — Logbook radioamatoriale</h1><p>Registro QSO · controllo CAT/CI‑V · ICOM IC‑756 PRO III</p></div><div style="margin-left:auto"><button id="openSettings" class="secondary" type="button">⚙️ Impostazioni</button></div></div></header>
+<dialog id="settingsDialog" style="max-width:620px;width:calc(100% - 28px);background:#18263b;color:#edf5ff;border:1px solid #46617f;border-radius:18px;padding:22px;box-shadow:0 24px 70px #0009">
+<div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">⚙️ Account e sincronizzazione</h2><button id="closeSettings" class="secondary" type="button">Chiudi</button></div>
+<p class="small">Le credenziali vengono gestite dal bridge locale sul PC. Non inserirle in computer condivisi.</p>
+<div class="card" style="padding:14px;margin:12px 0;background:#102037"><h3 style="margin:0 0 8px">QRZ.com</h3>
+<div class="field"><label for="qrzCall">Nominativo account QRZ</label><input id="qrzCall" autocomplete="username" placeholder="IU0XXX"></div>
+<div class="field"><label for="qrzKey">API Access Key del Logbook QRZ</label><input id="qrzKey" type="password" autocomplete="new-password" placeholder="Incolla la API Key del logbook"></div>
+<label style="display:flex;gap:9px;align-items:center;text-transform:none;font-size:14px"><input id="qrzEnabled" type="checkbox" style="width:auto"> Invia automaticamente i nuovi QSO a QRZ</label>
+<p class="small">QRZ non usa la password normale dell'account per l'inserimento QSO: serve la API Access Key del logbook. L'invio API INSERT richiede un abbonamento QRZ XML Logbook compatibile.</p></div>
+<div class="card" style="padding:14px;margin:12px 0;background:#102037"><h3 style="margin:0 0 8px">eQSL.cc</h3>
+<div class="field"><label for="eqslUser">Username / Callsign</label><input id="eqslUser" autocomplete="username" placeholder="IU0XXX"></div>
+<div class="field"><label for="eqslPass">Password eQSL</label><input id="eqslPass" type="password" autocomplete="new-password" placeholder="Nuova password eQSL"><div class="row"><button id="showEqslPass" class="secondary" type="button">👁 Mostra</button><button id="replaceEqslPass" class="green" type="button" disabled>Sostituisci password eQSL</button></div><p class="small" id="eqslPassStatus">Verifica password salvata…</p></div>
+<div class="field"><label for="eqslQth">QTH Nickname (facoltativo)</label><input id="eqslQth" placeholder="Lascia vuoto se non usi più profili"></div>
+<label style="display:flex;gap:9px;align-items:center;text-transform:none;font-size:14px"><input id="eqslEnabled" type="checkbox" style="width:auto"> Invia automaticamente i nuovi QSO a eQSL</label></div>
+<div class="card" style="padding:14px;margin:12px 0"><h3>Colori CALL per banda</h3><label><input id="bandColorsEnabled" type="checkbox" style="width:auto"> Attiva colori</label><div id="bandColorGrid" class="bandColorGrid"></div><button id="resetBandColors" class="secondary" type="button">Ripristina colori</button><p class="small">Preferenze salvate automaticamente nel browser.</p></div><div class="actions"><button id="saveSettings" class="green" type="button">Salva impostazioni</button><button id="testAccounts" class="secondary" type="button">Verifica account</button><button id="testServers" class="secondary" type="button">Test connessione server</button></div>
+<div class="status" id="accountStatus">Impostazioni non ancora caricate.</div>
+<p class="small">I QSO sono prima salvati nel logbook locale. Gli invii vengono tracciati separatamente per QRZ ed eQSL; un servizio non riuscito non impedisce l'invio all'altro. Non vengono sovrascritti i duplicati QRZ.</p>
+</dialog>
+<main class="wrap"><div class="grid"><section class="card" style="grid-column:span 12"><h2>Sincronizzazione cloud · RadioLog</h2><div id="cloudLoginBox" class="row"><div class="field"><label>E-mail</label><input id="cloudEmail" type="email" autocomplete="username"></div><div class="field"><label>Password</label><input id="cloudPassword" type="password" autocomplete="current-password"></div><button id="cloudLogin">Accedi</button></div><div class="actions"><button id="cloudSync">Sincronizza ora</button><button id="cloudLogout" class="secondary" hidden>Esci</button><button id="restoreBackup" class="secondary">Ripristina backup JSON</button><input id="restoreFile" type="file" accept=".json" hidden><button id="cloudBackup" class="secondary">Backup JSON completo</button><button id="backupActive" class="secondary">Backup registro attivo</button></div><div id="cloudAccount" class="small" style="margin-top:10px"></div><div id="cloudStatus" class="status">Archivio locale</div></section>
+<section class="card" style="grid-column:span 12"><h2>📚 Gestione registri</h2><div class="row"><div class="field"><label>Registro attivo</label><select id="logSelect"></select></div><button id="newLog">＋ Nuovo log</button><button id="renameLog" class="secondary">Rinomina</button><button id="deleteLog" class="secondary">Elimina registro</button><button id="backupRegister" class="secondary" type="button">Backup registro</button><button id="importLocalJson" class="green" type="button">Importa QSO da JSON</button><input id="importLocalFile" type="file" accept=".json,application/json" hidden><button id="adifLog" class="orange">Esporta ADIF</button></div><div id="logInfo" class="status"></div></section><section class="card radio">
+<h2>📡 Collegamento ricetrasmettitore</h2>
+<div class="row"><div class="field"><label>Il tuo nominativo (CALL)</label><input id="myCall" placeholder="Es. IU0XXX"></div></div><input type="hidden" id="civAddr" value="6E">
+<div class="row"><button id="connect">Collega radio</button><button id="disconnect" class="secondary" disabled>Disconnetti</button></div>
+<div class="status"><span id="dot" class="dot"></span><span id="connText">Radio non collegata</span></div>
+<div class="small">La selezione della porta CAT viene richiesta quando premi “Collega radio”.</div>
+<div class="note">Prima di collegare RadioLog, chiudi N1MM: normalmente la stessa COM non può essere aperta da due programmi contemporaneamente. La scheda audio dell'interfaccia resta separata e non serve per il CAT.</div>
+<div class="freq" id="frequency">---.---.--- MHz</div><div class="small">Modo letto dalla radio: <strong id="radioModeLabel">—</strong></div>
+<div class="row"><div class="field"><label>Frequenza (MHz)</label><input id="setFreq" placeholder="14.250.00"></div><div class="field"><label>Modo</label><select id="setMode"><option value="1">USB</option><option value="0">LSB</option><option value="2">AM</option><option value="3">CW</option><option value="5">FM</option><option value="7">CW-R</option></select></div></div>
+<div class="actions"><button id="readFreq" class="secondary" disabled>Leggi frequenza e modo</button><button id="writeFreq" class="green" disabled>Imposta frequenza</button><button id="writeMode" class="pink" disabled>Imposta modo</button></div>
+<div class="note">Serve un'interfaccia USB‑CI‑V compatibile collegata alla presa CI‑V della radio (o un'interfaccia CAT equivalente). Il browser non può pilotare direttamente una porta COM senza autorizzazione.</div>
+</section>
+<section class="card logform">
+<h2>📝 Nuovo collegamento (QSO)</h2>
+<div class="row"><div class="field"><label>Data</label><input type="date" id="qDate"></div><div class="field"><label>Ora UTC</label><input type="time" id="qTime"></div><div class="field"><label>Nominativo collegato</label><input id="qCall" placeholder="Es. DL1ABC"></div></div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"><div id="stationBands" style="display:flex;flex-wrap:wrap;gap:5px;margin:8px 0"></div><button type="button" id="stationFil" disabled>FIL —</button></div><div class="row"><div class="field"><label>Frequenza MHz (modificabile)</label><input id="qFreq" type="text" inputmode="decimal" autocomplete="off" placeholder="Es. 14.250.00"><span class="small">Scrivi qui la frequenza desiderata, poi premi “Invia frequenza alla radio”.</span></div><div class="field"><label>Banda</label><select id="qBand"><option>160m</option><option>80m</option><option>40m</option><option>30m</option><option>20m</option><option>17m</option><option>15m</option><option>12m</option><option>10m</option><option>6m</option><option>2m</option><option>70cm</option><option>Altro</option></select></div><div class="field"><label>Modo</label><select id="qMode"><option value="SSB">LSB/USB</option><option value="CW">CW</option><option>FM</option><option>AM</option><option>Altro</option></select></div></div>
+<div class="row"><div class="field"><label>RST inviato</label><input id="qSent" value="59" maxlength="3" inputmode="numeric"></div><div class="field"><label>RST ricevuto</label><input id="qRecv" value="59" maxlength="3" inputmode="numeric"></div><div class="field"><label>Paese / QTH</label><input id="qQth" placeholder="Città, paese"></div></div>
+<div class="field"><label>Note</label><input id="qNotes" placeholder="Contest, POTA, commenti..."></div>
+<div class="actions"><button id="sendQsoFreq" class="pink" type="button">Invia frequenza alla radio</button><button id="saveQso" class="green">＋ Registra QSO</button><button type="button" id="openSpot" class="green">INVIA SPOT</button><button id="clearForm" class="secondary">Pulisci campi</button></div>
+</section>
+<section class="card cluster">
+<div class="row" style="justify-content:space-between;align-items:center"><h2>🌐 DX Cluster — stazioni on air</h2><div class="actions"><div class="field" style="min-width:145px;max-width:180px"><label for="clusterBandSelect">Banda da visualizzare</label><select id="clusterBandSelect"><option value="AUTO" selected>Banda radio</option><option value="ALL">Tutte le bande</option><option>160m</option><option>80m</option><option>40m</option><option>30m</option><option>20m</option><option>17m</option><option>15m</option><option>12m</option><option>10m</option><option>6m</option><option>2m</option><option>70cm</option></select></div><span class="pill" id="clusterBand">Banda: 20m</span><button id="clusterRefresh" class="secondary" type="button">Aggiorna cluster</button></div></div>
+<div class="row" style="align-items:center;justify-content:space-between;gap:12px"><div class="clusterFilters" id="clusterFilters" aria-label="Filtra spot per modo"><button type="button" class="secondary active" data-mode-filter="ALL">Tutti</button><button type="button" class="secondary" data-mode-filter="CW">CW</button><button type="button" class="secondary" data-mode-filter="SSB">SSB</button><button type="button" class="secondary" data-mode-filter="DIGITAL">Digitali</button></div><div class="field" style="max-width:170px;min-width:145px"><label for="clusterLimit">Spot da visualizzare</label><select id="clusterLimit"><option value="5" selected>5 spot</option><option value="10">10 spot</option><option value="40">40 spot</option><option value="50">50 spot</option><option value="100">100 spot</option></select></div></div>
+<div class="row"><div class="field"><label>Continente</label><select id="dxCont"><option value="">Tutti</option><option>EU</option><option>AF</option><option>AS</option><option>NA</option><option>SA</option><option>OC</option><option>AN</option></select></div><div class="field"><label>Paese DXCC</label><select id="dxCountry"><option value="">Tutti</option></select></div><div class="field"><label>Database CTY.DAT (facoltativo)</label><input type="file" id="ctyFile" accept=".dat,.txt"><span id="ctyStatus" class="small"></span></div><label><input type="checkbox" id="dxNew" style="width:auto"> Solo DXCC non collegati</label></div><div style="margin:8px 0"><label>Sorgente condivisa<select id="multiSource"><option value="rbn">Solo RBN</option><option value="dx">Solo DX Cluster</option><option value="both">RBN + DX Cluster</option><option value="off">Disconnesso</option></select></label><label>Nodo DX Cluster<select id="dxNode"><option value="hrdlog">HRDLOG · 7373</option><option value="dxfun">DXFUN · 8000</option></select></label><button type="button" id="multiApply">Applica sorgente</button><small id="multiStatus"></small><div id="multiStats" style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0;font-size:13px"><span>RBN ricevuti: <strong id="countRbn">0</strong></span><span><span id="countDxLabel">DX Cluster</span> ricevuti: <strong id="countDx">0</strong></span></div></div><div class="small" id="dxSummary"></div><div class="status" id="clusterStatus">In attesa di caricare gli spot DX…</div>
+<div class="tablewrap"><table style="min-width:620px"><thead><tr><th>Ora UTC</th><th>Nominativo DX</th><th>Frequenza</th><th>Modo</th><th>Paese / continente</th><th>Segnalazioni</th><th>Fonte</th><th>Commento originale</th><th>Azione</th></tr></thead><tbody id="clusterRows"><tr><td colspan="9" class="small">Caricamento spot…</td></tr></tbody></table></div>
+<div class="small" style="margin-top:10px">Con “Banda radio” il cluster segue la frequenza realmente sintonizzata; puoi scegliere una banda oppure Tutte le bande. Seleziona una stazione e premi “Sintonizza” per trasferire la sua frequenza alla ICOM. Gli spot sono segnalazioni recenti: non garantiscono che la stazione sia ancora in trasmissione. Aggiornamento automatico ogni 3 secondi. * SSB stimata dalla frequenza: verificare il modo.</div>
+</section>
+
+<section class="card stats">
+<h2>📊 Riepilogo log</h2><div class="metrics"><div class="metric"><strong id="total">0</strong><span>QSO registrati</span></div><div class="metric"><strong id="countries">0</strong><span>QTH / paesi distinti</span></div><div class="metric"><strong id="last">—</strong><span>Ultimo nominativo</span></div></div>
+</section>
+<section class="card history">
+<div class="row" style="justify-content:space-between;align-items:center"><h2>📚 Registro collegamenti</h2><div class="actions"><input id="filter" placeholder="Cerca nominativo / paese" style="width:220px"><button id="qrzDownload">Scarica QSO da QRZ</button><button id="qrzConfirm" class="secondary">Aggiorna conferme QRZ</button><button id="export" class="orange">Esporta CSV</button><button id="clearAll" class="secondary">Svuota log</button></div></div>
+<div id="bandLegend" class="bandLegend"></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>UTC</th><th>Call</th><th>MHz</th><th>Banda</th><th>Modo</th><th>RST TX/RX</th><th>QTH</th><th>Note</th><th>QRZ / eQSL</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="11" class="small">Nessun QSO registrato.</td></tr></tbody></table></div>
+</section></div></main><footer>RadioLog · I dati del log vengono salvati in questo browser sul dispositivo.</footer>
+<style>@keyframes callflash{50%{opacity:.25}}.callflash{animation:callflash 1s infinite;color:#b00000;background:#ffed65;font-weight:bold;padding:3px;border-radius:4px}</style>
+<script>async function rlDisabledFetch(url,opts={}){if(url.startsWith('/api/rbn'))return new Response(JSON.stringify(await rlRemoteCluster('cluster')));if(url==='/api/cluster/connect')return new Response(JSON.stringify(await rlRemoteCluster('cluster/connect',JSON.parse(opts.body))));throw Error(RL_REMOTE_UNAVAILABLE);}function rlTestUUID(){return crypto.randomUUID();}</script><script>
+const $=id=>document.getElementById(id); let port=null,reader=null,writer=null,rxBuffer=new Uint8Array(0),qso=JSON.parse(rlStorage.getItem('radiolog_qsos')||'[]'),pollTimer=null,pollTimeout=null,freqRequestPending=false,modeRequestPending=false,modePollTimeout=null,modeOverrideUntil=0,qFreqManualEdit=false;
+
+const defaultBandColors={'160m':'#795548','80m':'#006400','60m':'#666600','40m':'#b45309','30m':'#c62828','20m':'#a21caf','17m':'#1d4ed8','15m':'#7e22ce','12m':'#08788c','10m':'#555555','6m':'#be185d','2m':'#4d7c0f','70cm':'#926500'};
+let bandColors={...defaultBandColors};try{const saved=JSON.parse(rlStorage.getItem('radiolog_band_colors')||'{}');for(const b of Object.keys(defaultBandColors))if(/^#[0-9a-f]{6}$/i.test(saved[b]||''))bandColors[b]=saved[b];}catch(e){}
+let bandColorsEnabled=rlStorage.getItem('radiolog_band_colors_enabled')!=='false';
+function coloredCall(call,band){const c=bandColors[String(band||'').toLowerCase().replace(/\s/g,'')];return bandColorsEnabled&&c?`<b class="bandCall" style="color:${c}">${esc(call)}</b>`:`<b>${esc(call)}</b>`;}
+function drawBandLegend(){$('bandLegend').innerHTML=bandColorsEnabled?Object.keys(bandColors).map(b=>coloredCall(b,b)).join(''):'';}
+function updateBandColors(){rlStorage.setItem('radiolog_band_colors',JSON.stringify(bandColors));rlStorage.setItem('radiolog_band_colors_enabled',String(bandColorsEnabled));drawBandLegend();refresh();renderClusterRows();}
+function initBandColors(){$('bandColorsEnabled').checked=bandColorsEnabled;$('bandColorGrid').innerHTML=Object.keys(bandColors).map(b=>`<label>${b}<input type="color" data-band="${b}" value="${bandColors[b]}"></label>`).join('');drawBandLegend();}
+$('bandColorsEnabled').onchange=e=>{bandColorsEnabled=e.target.checked;updateBandColors();};
+$('bandColorGrid').oninput=e=>{if(e.target.type==='color'&&Object.hasOwn(defaultBandColors,e.target.dataset.band)){bandColors[e.target.dataset.band]=e.target.value;updateBandColors();}};
+$('resetBandColors').onclick=()=>{bandColors={...defaultBandColors};initBandColors();updateBandColors();};
+initBandColors();
+
+const hex=s=>parseInt(s,16); const addr=()=>hex($('civAddr').value.trim()||'6E');
+function setStatus(msg,on=false){$('connText').textContent=msg;$('dot').className='dot'+(on?' on':'');$('disconnect').disabled=!on;if(!on)$('stationFil').disabled=true;['readFreq','writeFreq','writeMode'].forEach(id=>$(id).disabled=!on)}
+function frame(cmd,data=[]){return new Uint8Array([0xFE,0xFE,addr(),0xE0,cmd,...data,0xFD])}
+async function send(cmd,data=[]){if(!writer)throw Error('Radio non collegata');await writer.write(frame(cmd,data))}
+async function readLoop(){try{while(port?.readable){reader=port.readable.getReader();try{while(true){const {value,done}=await reader.read();if(done)return;if(value)parseBytes(value)}}finally{reader.releaseLock();reader=null}}}catch(e){setStatus('Errore seriale: '+e.message,false)}}
+function parseBytes(bytes){let all=new Uint8Array(rxBuffer.length+bytes.length);all.set(rxBuffer);all.set(bytes,rxBuffer.length);rxBuffer=all;let end;while((end=rxBuffer.indexOf(0xFD))>=0){const packet=rxBuffer.slice(0,end+1);rxBuffer=rxBuffer.slice(end+1);handlePacket(packet)}}
+function bandForMHz(m){if(m>=1.8&&m<2)return '160m';if(m>=3.5&&m<4)return '80m';if(m>=7&&m<7.3)return '40m';if(m>=10.1&&m<10.15)return '30m';if(m>=14&&m<14.35)return '20m';if(m>=18.068&&m<18.168)return '17m';if(m>=21&&m<21.45)return '15m';if(m>=24.89&&m<24.99)return '12m';if(m>=28&&m<29.7)return '10m';if(m>=50&&m<54)return '6m';if(m>=144&&m<148)return '2m';if(m>=430&&m<440)return '70cm';return 'Altro'}
+const civModeNames={0:'LSB',1:'USB',2:'AM',3:'CW',4:'RTTY',5:'FM',7:'CW-R',8:'RTTY-R'};
+let lastReadMode=null, stationFilter=null;
+function stationFilterDisplay(n){stationFilter=[1,2,3].includes(n)?n:null; $('stationFil').textContent=stationFilter?'FIL'+stationFilter+(lastReadMode===3?' · '+['','1.2 kHz','600 Hz','250 Hz'][stationFilter]:''):'FIL —';$('stationFil').disabled=!writer||!stationFilter;}
+$('stationFil').onclick=async()=>{if(!writer||!stationFilter||lastReadMode===null)return;try{await send(0x06,[lastReadMode,stationFilter%3+1]);await send(0x04)}catch(e){alert(e.message)}};
+const stationBandMemory={};function paintStationBands(){for(const b of $('stationBands').children){const on=b.dataset.band===$('qBand').value;b.style.outline=on?'2px solid #22c55e':'';b.setAttribute('aria-pressed',String(on));}}
+for(const o of $('qBand').options){if(['2m','70cm','Altro'].includes(o.value))continue;const b=document.createElement('button');b.type='button';b.textContent=o.value;b.dataset.band=o.value;b.onclick=()=>{$('qBand').value=o.value;$('qBand').dispatchEvent(new Event('change'));};$('stationBands').append(b);}paintStationBands();
+function applyRadioMode(code){lastReadMode=code;const mode=civModeNames[code];if(!mode)return;if(Date.now()<modeOverrideUntil)return;$('setMode').value=String(code);$('radioModeLabel').textContent=mode;const currentQsoMode=$('qMode').value.trim().toUpperCase();/* FT8/FT4/FT2 sono modi del software digitale: la radio li presenta via CAT come USB. Non sovrascrivere quindi il modo digitale scelto dall'operatore quando arriva la conferma USB. */if(mode==='USB'&&['FT8','FT4','FT2'].includes(currentQsoMode))return;const qMode=(mode==='USB'||mode==='LSB')?'SSB':(mode==='CW-R'?'CW':(mode==='RTTY-R'?'RTTY':mode));const option=[...$('qMode').options].find(o=>o.value.trim().toUpperCase()===qMode);if(option&&$('qMode').value!==option.value){$('qMode').value=option.value;$('qMode').dispatchEvent(new Event('change'));} }
+function handlePacket(p){if(p.length<6||p[0]!==0xFE||p[1]!==0xFE)return;let cmd=p[4],data=Array.from(p.slice(5,-1));if(cmd===0x0F&&p[2]===0xE0&&p[3]===addr()&&data.length===1)window.rlSplitRead?.(data[0]);if(cmd===0x03&&data.length>=5){freqRequestPending=false;if(pollTimeout){clearTimeout(pollTimeout);pollTimeout=null}let digits=data.slice(0,5).reverse().map(b=>('0'+((b>>4)&15)).slice(-1)+('0'+(b&15)).slice(-1)).join('');let hz=Number(digits);if(Number.isFinite(hz)&&hz>0){let mhz=hz/1e6,formatted=mhz.toFixed(6);$('frequency').textContent=formatVfo(mhz)+' MHz';if(!qFreqManualEdit&&document.activeElement!==$('qFreq'))$('qFreq').value=formatInputFreq(formatted);if(document.activeElement!==$('setFreq'))$('setFreq').value=formatInputFreq(formatted);const tunedBand=bandForMHz(mhz);stationBandMemory[tunedBand]=formatted;if($('qBand').value!==tunedBand){$('qBand').value=tunedBand;if(typeof refreshCluster==='function')refreshCluster();}paintStationBands();}}else if(cmd===0x04&&data.length>=1){modeRequestPending=false;if(modePollTimeout){clearTimeout(modePollTimeout);modePollTimeout=null}applyRadioMode(data[0]);stationFilterDisplay(data[1]);}}
+function stopAutoRead(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}if(pollTimeout){clearTimeout(pollTimeout);pollTimeout=null}if(modePollTimeout){clearTimeout(modePollTimeout);modePollTimeout=null}freqRequestPending=false;modeRequestPending=false}
+async function requestFrequency(){if(!writer||freqRequestPending)return;freqRequestPending=true;try{await send(0x03);pollTimeout=setTimeout(()=>{freqRequestPending=false;pollTimeout=null},1200)}catch(e){freqRequestPending=false;setStatus('Errore lettura CAT: '+e.message,false);stopAutoRead()}}
+function requestMode(){if(!writer||modeRequestPending)return;modeRequestPending=true;send(0x04).catch(e=>{modeRequestPending=false;setStatus('Errore lettura modo CAT: '+e.message,false)});modePollTimeout=setTimeout(()=>{modeRequestPending=false;modePollTimeout=null},1200)}
+function pollRadio(){requestFrequency();setTimeout(requestMode,250)}
+function startAutoRead(){stopAutoRead();pollRadio();pollTimer=setInterval(pollRadio,1500)}
+function normalizeFreq(v){let s=String(v??'').trim().replace(/,/g,'.');if(/^\d+\.\d{3}\.\d{1,3}$/.test(s))s=s.replace(/\.(?=\d+$)/,'');return /^\d+(?:\.\d{0,6})?$/.test(s)?s:'';}function formatVfo(v){let h=Math.round(Number(v)*1e6);return Math.floor(h/1e6)+'.'+String(Math.floor(h/1000)%1000).padStart(3,'0')+'.'+String(Math.floor(h%1000/10)).padStart(2,'0');}function formatInputFreq(v){let n=normalizeFreq(v);if(!n||!Number(n))return v;let h=Math.round(Number(n)*1e6);return formatVfo(n)+(h%10?String(h%10):'');}function freqKeyboard(el){el.addEventListener('keydown',e=>{if(e.code==='NumpadDecimal'||e.key===','){e.preventDefault();el.setRangeText('.',el.selectionStart,el.selectionEnd,'end');el.dispatchEvent(new Event('input',{bubbles:true}));}});el.addEventListener('blur',()=>{let n=normalizeFreq(el.value);if(n)el.value=formatInputFreq(n);});}
+freqKeyboard($('qFreq'));freqKeyboard($('setFreq'));
+function bcdFreq(mhz){let normalized=normalizeFreq(mhz);let hz=Math.round(Number(normalized)*1e6);if(!Number.isFinite(hz)||hz<=0||hz>9999999999)throw Error('Frequenza non valida');let s=String(hz).padStart(10,'0'),a=[];for(let i=8;i>=0;i-=2)a.push((Number(s[i])<<4)|Number(s[i+1]));return a}
+$('connect').onclick=async()=>{if(!('serial'in navigator)){alert('Web Serial non disponibile. Usa Chrome o Edge aggiornato su HTTPS o localhost.');return}if(writer||port){alert('La radio risulta già collegata. Premi Disconnetti prima di scegliere un’altra porta.');return}try{port=(parent!==window&&parent.sharedPort?parent.sharedPort():await navigator.serial.requestPort());await port.open({baudRate:9600,dataBits:8,stopBits:1,parity:'none',flowControl:'none'});writer=port.writable.getWriter();setStatus('Radio collegata · lettura automatica frequenza attiva',true);readLoop();startAutoRead();}catch(e){stopAutoRead();try{if(port&&port.readable)await port.close()}catch(_){}port=null;writer=null;setStatus('Connessione non riuscita: '+e.message,false)}};
+$('disconnect').onclick=async()=>{if(parent!==window&&parent.disconnectCAT)await parent.disconnectCAT();stopAutoRead();try{if(writer){writer.releaseLock();writer=null}if(reader){await reader.cancel();reader=null}if(port){await port.close();port=null}}catch(e){}setStatus('Radio disconnessa',false)};
+$('readFreq').onclick=()=>{requestFrequency().catch(e=>alert(e.message));setTimeout(requestMode,250)};
+async function sendFrequencyValue(value){const normalized=normalizeFreq(value);const bytes=bcdFreq(normalized);const mhz=(Number(normalized)).toFixed(6);$('setFreq').value=formatInputFreq(mhz);$('qFreq').value=formatInputFreq(mhz);qFreqManualEdit=false;if(writer){const targetBand=bandForMHz(Number(mhz));const previousBand=bandForMHz(Number(normalizeFreq($('frequency').textContent.split(' ')[0])));await send(0x05,bytes);if($('qMode').value==='SSB'&&targetBand!==previousBand&&targetBand!=='Altro'&&targetBand!=='30m'){const code=['160m','80m','40m'].includes(targetBand)?0:1;if(code!==lastReadMode)await send(0x06,[code]);} $('frequency').textContent=formatVfo(mhz)+' MHz';$('connText').textContent='Frequenza '+mhz+' MHz inviata alla radio';}else{$('connText').textContent='Frequenza pronta: collega la radio per inviarla';}return mhz;}
+$('writeFreq').onclick=()=>sendFrequencyValue($('setFreq').value).catch(e=>alert(e.message));
+$('sendQsoFreq').onclick=()=>sendFrequencyValue($('qFreq').value).catch(e=>alert('Frequenza non valida o invio CAT non riuscito: '+e.message));
+$('qFreq').addEventListener('input',()=>{qFreqManualEdit=true;const v=normalizeFreq($('qFreq').value);$('setFreq').value=formatInputFreq(v);const n=Number(v);if(Number.isFinite(n)&&n>0)$('qBand').value=bandForMHz(n)});
+$('qFreq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('sendQsoFreq').click()}});
+$('qFreq').addEventListener('change',()=>{const v=normalizeFreq($('qFreq').value);if(v){$('setFreq').value=formatInputFreq(v);const n=Number(v);if(Number.isFinite(n)&&n>0)$('qBand').value=bandForMHz(n)}});
+$('writeMode').onclick=()=>{const code=Number($('setMode').value);if(code===lastReadMode)return;send(0x06,[code]).catch(e=>alert(e.message));};
+function uploadLamp(v,name){const c=v==='confermato'?'#22c55e':v==='inviato'?'#eab308':/errore|non raggiungibile/i.test(v||'')?'#ef4444':'#fff';return `<span style="color:${c}" title="${esc(v||'Stato sconosciuto')}">●</span> ${name} · ${esc(v||'—')}`;}
+function refresh(){if(window.activeExtraLog){rlStorage.setItem('radiolog_extra_'+window.activeExtraLog,JSON.stringify(qso));}else{rlStorage.setItem('radiolog_qsos',JSON.stringify(qso));if(window.cloudTrack)window.cloudTrack();}let f=$('filter').value.toLowerCase(),list=rlOrder(qso.filter(x=>Object.values(x).join(' ').toLowerCase().includes(f)));$('rows').innerHTML=list.length?list.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${coloredCall(x.call,x.band)}</td><td>${esc(x.freq)}</td><td>${esc(x.band)}</td><td>${esc(x.mode)}</td><td>${esc(x.sent)}/${esc(x.recv)}</td><td>${esc(x.qth)}</td><td>${esc(x.notes)}</td><td class="small">${uploadLamp(x.upload?.qrz,"QRZ")}<br>${uploadLamp(x.upload?.eqsl,"eQSL")}</td><td><button type="button" class="secondary editStationQso" data-id="${esc(x.id)}">Modifica</button> <button class="secondary" onclick="retryQso('${esc(x.id)}')">Riprova</button> <button class="secondary" onclick="delQso('${x.id}')">✕</button></td></tr>`).join(''):'<tr><td colspan="11" class="small">Nessun risultato.</td></tr>';$('total').textContent=qso.length;$('countries').textContent=new Set(qso.map(x=>x.qth).filter(Boolean)).size;$('last').textContent=qso.length?qso[qso.length-1].call:'—';if(typeof ctyExact!=='undefined')renderClusterRows();}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.delQso=id=>{const logId=window.activeExtraLog;const row=qso.find(x=>x.id===id);if(!row)return;if(logId&&busy){alert('Attendi la fine della sincronizzazione e riprova.');return;}if(logId)mlQueueDelete(logId,row);qso=qso.filter(x=>x.id!==id);refresh();if(logId){mlScan();sync();}};
+$('saveQso').onclick=async()=>{let call=$('qCall').value.trim().toUpperCase();if(!call){alert('Inserisci il nominativo collegato.');return}const numericFreq=normalizeFreq($('qFreq').value);if(!numericFreq||!Number(numericFreq)){alert('Frequenza non valida');return;}const item={id:rlTestUUID(),date:$('qDate').value,time:$('qTime').value,call,freq:numericFreq,band:$('qBand').value,mode:$('qMode').value.trim(),sent:$('qSent').value,recv:$('qRecv').value,qth:$('qQth').value,notes:$('qNotes').value,upload:{}};qso.push(item);refresh();$('qCall').value='';$('qQth').value='';$('qNotes').value='';await uploadOneQso(item);};
+$('clearForm').onclick=()=>['qCall','qFreq','qQth','qNotes'].forEach(id=>$(id).value='');
+// In CW, set RST 599.
+$('qMode').addEventListener('change',async(event)=>{
+ const mode=$('qMode').value.trim().toUpperCase();
+ if(mode==='CW'){$('qSent').value='599';$('qRecv').value='599'}
+ else{$('qSent').value='59';$('qRecv').value='59'}
+ if(!event.isTrusted)return; // Aggiornamento dalla radio: solo RST, nessun comando CAT.
+ // I modi digitali applicano il proprio preset di frequenza e modo.
+ // Cambia esclusivamente il modo CAT: non inviare il comando frequenza,
+ // così la frequenza già impostata sulla radio resta invariata.
+ const currentCode=Number($('setMode').value);
+ let code=null;
+ if(mode==='CW')code=3;
+ else if(mode==='SSB')code=['160m','80m','40m'].includes($('qBand').value)?0:1;
+ else if(mode==='FM')code=5;
+ else if(mode==='AM')code=2;
+ else if(mode==='RTTY')code=4;
+ else if(mode==='PSK')code=1;
+ if(code===null)return;
+ $('setMode').value=String(code);
+ const radioMode=civModeNames[code]||'USB';
+ if(writer){
+  try{
+   modeOverrideUntil=Date.now()+2200;
+   if(code!==lastReadMode)await send(0x06,[code]);
+   $('radioModeLabel').textContent=radioMode;
+   $('connText').textContent='Modo '+radioMode+' impostato sulla radio · frequenza invariata';
+  }catch(e){modeOverrideUntil=0;$('connText').textContent='Errore cambio modo: '+e.message;alert('Impossibile cambiare modo sulla radio: '+e.message)}
+ }else{
+  $('radioModeLabel').textContent=radioMode+' (da inviare)';
+ }
+});
+// Frequenze di richiamo per il cambio banda quando non è selezionato un modo digitale.
+const bandDialFrequencies={
+ CW:{'160m':'1.830000','80m':'3.530000','40m':'7.030000','30m':'10.110000','20m':'14.030000','17m':'18.080000','15m':'21.030000','12m':'24.900000','10m':'28.030000','6m':'50.090000','2m':'144.050000','70cm':'432.050000'},
+ SSB:{'160m':'1.900000','80m':'3.700000','40m':'7.100000','30m':'10.130000','20m':'14.200000','17m':'18.130000','15m':'21.250000','12m':'24.950000','10m':'28.400000','6m':'50.150000','2m':'145.500000','70cm':'433.500000'},
+ FM:{'2m':'145.500000','70cm':'433.500000'},
+ AM:{'160m':'1.900000','80m':'3.700000','40m':'7.100000','20m':'14.200000','10m':'28.400000','6m':'50.150000'}
+};
+$('qBand').addEventListener('change',async()=>{
+ const mode=$('qMode').value.trim().toUpperCase();
+ const family=(mode==='CW')?'CW':(mode==='FM'?'FM':(mode==='AM'?'AM':'SSB'));
+ paintStationBands();
+ const freq=stationBandMemory[$('qBand').value]||bandDialFrequencies[family]?.[$('qBand').value]||'';
+ if(!freq)return;
+ $('qFreq').value=formatInputFreq(freq);$('setFreq').value=formatInputFreq(freq);
+ if(writer){
+  try{await send(0x05,bcdFreq(freq));if(mode==='SSB'){const code=['160m','80m','40m'].includes($('qBand').value)?0:1;if(code!==lastReadMode)await send(0x06,[code]);}$('frequency').textContent=formatVfo(freq)+' MHz · '+$('qBand').value;$('connText').textContent='Banda '+$('qBand').value+' impostata sulla radio';}
+  catch(e){$('connText').textContent='Errore cambio banda: '+e.message;}
+ }
+});
+
+// DX Cluster: la banda segue la frequenza letta dal CAT; senza radio usa la banda selezionata nel logbook.
+let clusterTimer=null,clusterBusy=false,clusterPending=false,clusterLastBand='',clusterSpots=[],clusterModeFilter='ALL',clusterSource='off',clusterGeneration=null,clusterInstance=null,clusterApplying=false,clusterEpoch=0,clusterReady=false;
+function updateSourceCounts(d){const counts=d.received_by_source||{};$('countRbn').textContent=String(counts.RBN||0);$('countDx').textContent=String(counts.DX||0);$('countDxLabel').textContent=d.dx_node==='dxfun'?'DXFUN':'HRDLOG';}
+function dxSourceName(x){return x.source==='DX'?'DX Cluster'+(x.dx_node==='dxfun'?' (DXFUN)':x.dx_node==='hrdlog'?' (HRDLOG)':''):String(x.source||'—');}
+function clusterLogin(c){c=String(c||'').trim().toUpperCase();return /^[A-Z0-9/]{3,20}$/.test(c)&&/[0-9]/.test(c)&&/[A-Z]/.test(c)?c:undefined;}
+function clusterBandNow(){const selected=$('clusterBandSelect')?.value||'AUTO';return selected==='AUTO'?($('qBand').value||'20m'):selected;}
+function clusterWhen(ts){if(!ts)return '—';const d=new Date(Number(ts)*1000);return d.toLocaleTimeString('it-IT',{timeZone:'UTC',hour:'2-digit',minute:'2-digit'});}
+function clusterFreqMHz(value){const n=Number(value);if(!Number.isFinite(n)||n<=0)return null;/* I feed possono esprimere la frequenza in Hz, kHz oppure MHz. */if(n>=1000000)return n/1e6;if(n>=1000)return n/1000;return n;}
+function clusterModeGroup(mode){const m=String(mode||'').trim().toUpperCase();if(['CW','CW-R','CWR'].includes(m))return 'CW';if(['SSB','USB','LSB','PHONE'].includes(m))return 'SSB';if(/^(FT|RTTY|PSK|JT|JS8|OLIVIA|MFSK|DIGI|DATA)/.test(m))return 'DIGITAL';return 'OTHER';}
+let ctyExact=new Map(),ctyPrefixes=[];
+function loadCty(raw){const exact=new Map(), prefixes=[];for(const block of raw.split(';')){const lines=block.trim().split(/\r?\n/);const h=lines.shift().split(':').map(x=>x.trim());if(h.length<8)continue;const entity={name:h[0],cont:h[3],key:h[7].replace(/^\*/, '')};for(let token of (h[7]+','+lines.join(' ')).split(',')){token=token.trim().replace(/\([^)]*\)|\[[^\]]*\]|<[^>]*>|\{[^}]*\}|~[^~]*~/g,'').trim().toUpperCase();if(!token)continue;if(token.startsWith('='))exact.set(token.slice(1),entity);else prefixes.push([token.replace(/^\*/,''),entity]);}}if(!prefixes.length)throw Error('CTY.DAT non valido');ctyExact=exact;ctyPrefixes=prefixes.sort((a,b)=>b[0].length-a[0].length);}
+function dxLookup(call){call=String(call||'').trim().toUpperCase();return ctyExact.get(call)||ctyPrefixes.find(([p])=>call.startsWith(p))?.[1];}
+function dxInfo(x){const c=dxLookup(x.dxCall);return {name:c?.name||x.dxEntityName||'',cont:c?.cont||x.dxContinent||'',key:c?.key||x.dxEntityKey||''};}
+function dxState(x){const d=dxInfo(x),spotBand=x.band||bandForMHz(clusterFreqMHz(x.frequency)),contacts=qso.filter(q=>String(q.band).toLowerCase()===String(spotBand).toLowerCase());if(contacts.some(q=>String(q.call).toUpperCase()===String(x.dxCall).toUpperCase()))return 'worked';if(!d.key)return 'unknown';let unknown=false;for(const q of contacts){const e=dxLookup(q.call);if(e?.key===d.key)return 'worked';if(!e)unknown=true;}return unknown?'unknown':'new';}
+let ownSpots=[];try{ownSpots=JSON.parse(rlStorage.getItem("radiolog_own_spots_v2")||"[]");if(!Array.isArray(ownSpots))ownSpots=[];}catch(e){ownSpots=[];}
+function sameOwn(a,b){return String(a.dxCall).toUpperCase()===String(b.dxCall).toUpperCase()&&Math.abs(clusterFreqMHz(a.frequency)-clusterFreqMHz(b.frequency))<=0.000101&&clusterModeGroup(a.mode)===clusterModeGroup(b.mode);}
+function combinedSpots(){if(clusterSource==='off')return [];const now=Date.now()/1000;ownSpots=ownSpots.filter(x=>now-x.lastSeen<3600);return [...ownSpots,...clusterSpots];}
+function addOwnSpot(d,j){const m=String(j.message||'').match(/DX de\s+[^:]+:\s*([0-9.]+)\s+/i);const f=m?Number(m[1]):d.freq;const mode=/\b(CW|SSB|USB|LSB)\b/i.exec(d.comment)?.[1]?.toUpperCase()||d.mode;const x={dxCall:d.dx,frequency:f,band:bandForMHz(f/1000),mode,lastSeen:Date.now()/1000,sources:['Mio spot · '+d.call],comment:String(d.comment||''),reporterCount:1,own:true};ownSpots=[x,...ownSpots.filter(y=>!sameOwn(x,y))];try{rlStorage.setItem("radiolog_own_spots_v2",JSON.stringify(ownSpots));}catch(e){}renderClusterRows();}
+function dxVisible(){if(clusterSource==='off')return [];const cont=$('dxCont').value, country=$('dxCountry').value;combinedSpots();const normal=clusterSpots.filter(x=>{const d=dxInfo(x);return (!$('rlItaly')?.checked||rlItalian(x.dxCall))&&(clusterModeFilter==='ALL'||clusterModeGroup(x.mode)===clusterModeFilter)&&(!cont||d.cont===cont)&&(!country||d.name===country)&&(!$('dxNew').checked||dxState(x)==='new')&&!ownSpots.some(y=>sameOwn(x,y));});return [...ownSpots,...normal];}
+function dxOptions(){const sel=$('dxCountry'), old=sel.value, cont=$('dxCont').value;const names=[...new Set(combinedSpots().map(dxInfo).filter(d=>d.name&&(!cont||d.cont===cont)).map(d=>d.name))].sort();sel.replaceChildren(new Option('Tutti',''),...names.map(n=>new Option(n,n)));sel.value=names.includes(old)?old:'';}
+function dxFlag(name){const flags={'Germany':'🇩🇪','France':'🇫🇷','Italy':'🇮🇹','Spain':'🇪🇸','United States':'🇺🇸','USA':'🇺🇸','Japan':'🇯🇵','Australia':'🇦🇺','England':'🇬🇧','Canada':'🇨🇦','Brazil':'🇧🇷','Poland':'🇵🇱','Switzerland':'🇨🇭','Austria':'🇦🇹','Netherlands':'🇳🇱','Belgium':'🇧🇪','Portugal':'🇵🇹','Greece':'🇬🇷','Sweden':'🇸🇪','Norway':'🇳🇴','Finland':'🇫🇮','Denmark':'🇩🇰','Argentina':'🇦🇷','India':'🇮🇳','China':'🇨🇳'};return flags[name]||'';}
+function spotHasRbn(x){return (x.sources||[]).includes('RBN');}
+function spotHasDx(x){return (x.sources||[]).some(v=>String(v).startsWith('DX Cluster'));}
+function balancedLimit(normal,limit){
+ const cap=Math.min(normal.length,Math.max(0,Number(limit)||0));
+ if(clusterSource!=='both'||cap<2||!normal.some(spotHasRbn)||!normal.some(spotHasDx))return normal.slice(0,cap);
+ const picked=new Set(),dx=normal.filter(spotHasDx),rbn=normal.filter(spotHasRbn);
+ const dxQuota=Math.ceil(cap/2),rbnQuota=cap-dxQuota;
+ let dxCount=0,rbnCount=0;
+ function addDx(x){if(x&&!picked.has(x)&&dxCount<dxQuota&&picked.size<cap){picked.add(x);dxCount++;}}
+ // Guarantee one phone row if a DX voice spot has passed the user's filters.
+ addDx(dx.find(x=>x.mode==='SSB'));
+ if(dxQuota>1)addDx(dx.find(x=>x.mode==='DIGITAL'));
+ for(const x of dx)addDx(x);
+ for(const x of rbn){if(rbnCount>=rbnQuota||picked.size>=cap)break;if(!picked.has(x)){picked.add(x);rbnCount++;}}
+ // A quiet feed must not leave space unused.
+ for(const x of normal){if(picked.size>=cap)break;picked.add(x);}
+ // Preserve the established alert/recency order amongst chosen rows.
+ return normal.filter(x=>picked.has(x));
+}
+function renderClusterRows(){dxOptions();const visible=dxVisible();if(typeof alertEvents!=='undefined'&&alertCfg?.on){visible.sort((a,b)=>Number(b.own||false)-Number(a.own||false)||Number((alertUntil.get(b.dxCall)||0)>Date.now())-Number((alertUntil.get(a.dxCall)||0)>Date.now()));}$('dxSummary').textContent=visible.length+' spot (i miei spot restano in alto, indipendentemente dai filtri) · DXCC nuovi in giallo; ? = non verificabile';const limit=Math.max(1,Number($('clusterLimit')?.value)||50);const personal=visible.filter(x=>x.own), normal=visible.filter(x=>!x.own);const selected=balancedLimit(normal,limit),displayed=[...personal,...selected];$('dxSummary').textContent=personal.length+' miei spot + '+selected.length+' di '+normal.length+' spot cluster dopo i filtri · RBN '+selected.filter(spotHasRbn).length+' · DX '+selected.filter(spotHasDx).length+' · DXCC nuovi in giallo; ? = non verificabile';if(!visible.length&&clusterSource==='off'){$('dxSummary').textContent='0 spot · Disconnesso';$('clusterRows').innerHTML='<tr><td colspan="9">Disconnesso · nessuno spot</td></tr>';return;}if(!visible.length){$('clusterRows').innerHTML='<tr><td colspan="9" class="small">Nessuno spot disponibile per questo filtro sulla banda '+esc(clusterBandNow()==='ALL'?'Tutte le bande':clusterBandNow())+'.</td></tr>';return;} $('clusterRows').innerHTML=displayed.map(x=>{const freq=clusterFreqMHz(x.frequency),freqText=freq!==null?freq.toFixed(6):'—',source=Array.isArray(x.sources)?x.sources.join(', '):'—',d=dxInfo(x),state=dxState(x),place=[dxFlag(d.name),d.name,d.cont].filter(Boolean).join(' · ')||'—',call=String(x.dxCall||'—'),spotMode=x.inferred?'':x.mode==='SSB'?String(x.modeLabel||'SSB'):x.mode==='OTHER'?'':String(x.mode||'').trim(),tune=x.mode==='DIGITAL'?'Solo spot':freq!==null?`<button type="button" class="green clusterTune" data-freq="${freq.toFixed(6)}" data-call="${esc(call)}" data-mode="${esc(spotMode)}">Seleziona</button>`:'—';return `<tr${x.own?' style="background:#164b36;color:#b9f6ca"':''}><td>${esc(clusterWhen(x.lastSeen))}</td><td>${alertCall(call,x.band||bandForMHz(freq))}${x.own?' <strong style="color:#86efac">✓ MIO SPOT</strong>':''}</td><td>${esc(freqText)} MHz${clusterBandNow()==='ALL'?' · '+esc(x.band||'Altro'):''}</td><td>${esc(x.modeLabel||(x.mode==='OTHER'?'Altro':x.mode||'—'))}${x.inferred?'*':''}</td><td>${esc(place)} ${state==='new'?'<strong style="color:#facc15">★ NUOVO</strong>':state==='worked'?'✓':'?'}</td><td>${esc(x.reporterCount??'—')}</td><td>${esc(source)}</td><td style="min-width:140px;max-width:240px;white-space:normal;overflow-wrap:anywhere;font-size:0.9em">${x.comment?esc((x.sources?.length>1&&x.commentSource?x.commentSource+': ':'')+x.comment):'—'}</td><td>${tune}</td></tr>`;}).join('');}
+async function tuneClusterSpot(freqValue,call,modeValue){
+ const mhz=clusterFreqMHz(freqValue);
+ if(!mhz){alert('Frequenza dello spot non valida.');return;}
+ const freq=mhz.toFixed(6);
+ try{
+  const band=bandForMHz(mhz);
+  /* Usa la stessa routine del pulsante generale: un solo punto di invio CAT. */
+  if(writer)await sendFrequencyValue(freq);else $('qFreq').value=mhz.toFixed(6);
+  $('qCall').value=call;
+  $('qBand').value=band;
+  /* Trasferisci anche il modo dello spot nel modulo QSO, senza attivare
+     l'handler change: così non vengono applicati preset che alterino la frequenza scelta. */
+  const clusterMode=String(modeValue||'').trim().toUpperCase();
+  if(clusterMode&&clusterModeGroup(clusterMode)!=='DIGITAL'){
+   const aliases={'PHONE':'SSB','LSB':'SSB','USB':'SSB','CW':'CW','CW-R':'CW','RTTY-R':'RTTY','PSK31':'PSK','PSK63':'PSK','MFSK':'Altro','JT65':'Altro','JT9':'Altro'};
+   const selectedMode=aliases[clusterMode]||clusterMode;
+   let option=[...$('qMode').options].find(o=>o.value.toUpperCase()===selectedMode);
+   if(!option){option=document.createElement('option');option.value=selectedMode;option.textContent=selectedMode;$('qMode').appendChild(option);}
+   $('qMode').value=selectedMode;
+   $('qSent').value=selectedMode==='CW'?'599':'59';
+   $('qRecv').value=selectedMode==='CW'?'599':'59';
+  }
+  if(writer){
+   $('connText').textContent='Comando CAT inviato per '+call+' · verifica frequenza in corso…';
+   /* Richiedi una lettura di ritorno: il display non deve fingere che la radio sia già cambiata. */
+   setTimeout(()=>{if(writer)requestFrequency();},350);
+  }else{
+   $('connText').textContent='Frequenza '+freq+' MHz preparata: collega la radio per sintonizzare '+call;
+  }
+  const viewBand=clusterBandNow();$('clusterBand').textContent=viewBand==='ALL'?'Tutte le bande':'Banda: '+viewBand;
+  if(viewBand!==clusterLastBand)refreshCluster();
+ }catch(e){alert('Non riesco a sintonizzare '+call+': '+e.message);}
+}
+function resetStationSpots(clearOwn=false){clusterSpots=[];alertEvents=[];alertUntil.clear();if(clearOwn){ownSpots=[];try{rlStorage.removeItem('radiolog_own_spots_v2');}catch(e){}}drawAlerts();}
+function updateStationSource(d){const changed=clusterInstance!==d.instance||clusterGeneration!==d.generation;
+ if(changed){clusterInstance=d.instance;clusterGeneration=d.generation;clusterSource=d.source;resetStationSpots(d.source==='off');alertCursor=d.cursor;renderClusterRows();}
+ clusterSource=d.source;const sel=$('multiSource'),node=$('dxNode');if(!sel.dataset.dirty)sel.value=d.source;if(!node.dataset.dirty)node.value=d.dx_node||'hrdlog';
+ updateSourceCounts(d);$('multiStatus').textContent=d.status;$('alertStatus').textContent=d.status;
+ if(clusterSource==='off'){resetStationSpots(true);summary.textContent=d.status;renderClusterRows();}
+ return changed;
+}
+async function refreshCluster(){
+ if(!clusterReady||clusterApplying)return;
+ if(clusterBusy){clusterPending=true;return;}
+ clusterBusy=true;clusterPending=false;const epoch=clusterEpoch;
+ const band=clusterBandNow();clusterLastBand=band;$('clusterBand').textContent=band==='ALL'?'Tutte le bande':($('clusterBandSelect').value==='AUTO'?'Banda radio: ':'Banda selezionata: ')+band;
+ try{
+  const response=await rlDisabledFetch('/api/rbn?after=0',{headers:{'Accept':'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error('Servizio cluster HTTP '+response.status);
+  const payload=await response.json();if(epoch!==clusterEpoch||clusterApplying)return;
+  if(!Array.isArray(payload.spots)||typeof payload.generation!=='number'||typeof payload.dx_node!=='string'||!payload.received_by_source)throw Error('Server Multi-Cluster non aggiornato: avvia la versione 7.2g');
+  updateStationSource(payload);
+  const groups=(clusterSource==='off'?[]:payload.spots).filter(x=>Date.now()/1000-x.ts<300).map(x=>({dxCall:x.call,frequency:x.freq,mode:x.mode||'',inferred:!!x.inferred,band:bandForMHz(x.freq/1000),lastSeen:x.ts,sources:[dxSourceName(x)],modeLabel:x.mode_label||x.mode||'',comment:String(x.comment||''),commentSource:dxSourceName(x),spotId:x.id,reporterCount:1,dxEntityName:x.country,dxContinent:x.continent,dxEntityKey:x.entity}));
+  const list=groups.filter(x=>band==='ALL'||String(x.band||'').toLowerCase()===band.toLowerCase()).sort((a,b)=>b.lastSeen-a.lastSeen||Number(b.spotId||0)-Number(a.spotId||0));
+  const unique=new Map();for(const x of list){const key=x.dxCall+'|'+x.band+'|'+x.mode+'|'+(['DIGITAL','OTHER'].includes(x.mode)?x.modeLabel:'');if(!unique.has(key))unique.set(key,x);else{const y=unique.get(key);y.sources=[...new Set([...y.sources,...x.sources])];y.reporterCount++;if(!x.inferred)y.inferred=false;}}clusterSpots=[...unique.values()];
+  processAlerts(payload);renderClusterRows();
+  $('clusterStatus').textContent=payload.status+' · Ricevuti '+clusterSpots.length+' spot '+(band==='ALL'?'su tutte le bande':'su '+band)+' · Totale '+payload.received;
+ }catch(e){if(epoch===clusterEpoch){$('clusterStatus').textContent='Errore cluster: '+e.message;$('multiStatus').textContent=$('alertStatus').textContent=e.message;}}
+ finally{clusterBusy=false;if(clusterPending&&!clusterApplying){clusterPending=false;refreshCluster();}}
+}
+
+$('clusterRows').addEventListener('click',e=>{
+ const button=e.target.closest('button.clusterTune');
+ if(!button)return;
+ e.preventDefault();e.stopPropagation();
+ button.disabled=true;button.textContent='Invio…';
+ tuneClusterSpot(button.dataset.freq,button.dataset.call,button.dataset.mode).finally(()=>{button.disabled=false;button.textContent='Seleziona';});
+});
+$('clusterFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-mode-filter]');if(!b)return;clusterModeFilter=b.dataset.modeFilter;$('clusterFilters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderClusterRows();});
+$('clusterLimit').addEventListener('change',()=>{renderClusterRows();});
+$('clusterRefresh').addEventListener('click',refreshCluster);
+$('qBand').addEventListener('change',()=>{if($('clusterBandSelect').value==='AUTO')refreshCluster();});
+$('clusterBandSelect').addEventListener('change',refreshCluster);
+for(const id of ['dxCont','dxCountry','dxNew'])$(id).addEventListener('change',renderClusterRows);
+$('ctyFile').onchange=async()=>{try{const raw=await $('ctyFile').files[0].text();loadCty(raw);rlStorage.setItem('radiolog_cty',raw);$('ctyStatus').textContent='Database caricato';renderClusterRows();}catch(e){$('ctyStatus').textContent=e.message;}};
+try{const raw=rlStorage.getItem('radiolog_cty');if(raw){loadCty(raw);$('ctyStatus').textContent='Database personale caricato';}else{fetch('./cty.dat',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('CTY.DAT mancante');return r.arrayBuffer()}).then(b=>{loadCty(new TextDecoder('windows-1252').decode(b));$('ctyStatus').textContent='Database CTY.DAT caricato dal server';renderClusterRows();}).catch(e=>$('ctyStatus').textContent=e.message);}}catch(e){$('ctyStatus').textContent=e.message;}
+
+
+
+
+// Account QRZ/eQSL: le credenziali restano nel bridge locale; il browser riceve solo gli stati.
+let accountSettings={qrz_enabled:false,eqsl_enabled:false};
+function accountBridge(){return 'http://127.0.0.1:8795';}
+async function accountApi(path,body){if(path==='/api/accounts/status'||path==='/api/accounts/config')return {qrz_enabled:false,eqsl_enabled:false};throw Error(RL_REMOTE_UNAVAILABLE);}
+function updateUploadCell(){refresh();}
+async function loadAccountSettings(){try{const d=await accountApi('/api/accounts');accountSettings=d.settings||accountSettings;$('qrzCall').value=d.settings?.qrz_call||'';$('qrzKey').value=d.has_qrz_key?'•••••••• (già salvata)':'';$('eqslUser').value=d.settings?.eqsl_user||'';$('eqslPass').value='';$('eqslPass').type='password';$('showEqslPass').textContent='👁 Mostra';$('eqslPassStatus').textContent=d.has_eqsl_password?'Password salvata. Inseriscine una nuova solo per sostituirla.':'Nessuna password salvata.';$('replaceEqslPass').disabled=false;$('eqslQth').value=d.settings?.eqsl_qth||'';$('qrzEnabled').checked=!!d.settings?.qrz_enabled;$('eqslEnabled').checked=!!d.settings?.eqsl_enabled;$('accountStatus').textContent='Impostazioni caricate dal bridge locale.';}catch(e){$('accountStatus').textContent='Servizio QRZ/eQSL non disponibile in questa fase. '+e.message;}}
+$('openSettings').addEventListener('click',()=>{ $('settingsDialog').showModal();loadAccountSettings();});
+$('closeSettings').addEventListener('click',()=> $('settingsDialog').close());
+$('saveSettings').addEventListener('click',async()=>{try{const data={qrz_call:$('qrzCall').value.trim().toUpperCase(),qrz_key:$('qrzKey').value.startsWith('••')?'':$('qrzKey').value.trim(),qrz_enabled:$('qrzEnabled').checked,eqsl_user:$('eqslUser').value.trim().toUpperCase(),eqsl_password:$('eqslPass').value,eqsl_qth:$('eqslQth').value.trim(),eqsl_enabled:$('eqslEnabled').checked};await accountApi('/api/accounts',data);$('qrzKey').value='';$('eqslPass').value='';await loadAccountSettings();$('accountStatus').textContent=data.eqsl_password?'Impostazioni salvate. Nuova password eQSL salvata nel bridge; validità da verificare.':'Impostazioni salvate nel bridge locale.';}catch(e){$('accountStatus').textContent='Salvataggio non riuscito: '+e.message;}});
+$('showEqslPass').addEventListener('click',()=>{const p=$('eqslPass');p.type=p.type==='password'?'text':'password';$('showEqslPass').textContent=p.type==='password'?'👁 Mostra':'Nascondi';});
+$('replaceEqslPass').addEventListener('click',async()=>{const p=$('eqslPass'),b=$('replaceEqslPass');if(!p.value){$('accountStatus').textContent='Digita prima la nuova password eQSL.';p.focus();return;}b.disabled=true;$('saveSettings').disabled=true;try{await accountApi('/api/accounts',{eqsl_password:p.value});p.value='';p.type='password';$('showEqslPass').textContent='👁 Mostra';$('eqslPassStatus').textContent='Nuova password salvata.';$('accountStatus').textContent='Password eQSL aggiornata nel bridge locale. Validità da verificare al prossimo QSO reale.';}catch(e){$('accountStatus').textContent='Aggiornamento non riuscito: '+e.message;}finally{b.disabled=false;$('saveSettings').disabled=false;}});
+$('settingsDialog').addEventListener('close',()=>{$('eqslPass').value='';$('eqslPass').type='password';$('showEqslPass').textContent='👁 Mostra';});
+$('testAccounts').addEventListener('click',async()=>{try{const d=await accountApi('/api/accounts/test',{});$('accountStatus').textContent=d.message||'Verifica completata.';}catch(e){$('accountStatus').textContent='Verifica non riuscita: '+e.message;}});
+$('testServers').addEventListener('click',async()=>{const b=$('testServers');b.disabled=true;$('accountStatus').textContent='Verifico la connessione HTTPS a QRZ ed eQSL…';try{const d=await accountApi('/api/connectivity/test',{});$('accountStatus').textContent=(d.checks||[]).map(x=>x.service+': '+(x.reachable?'OK — ':'NON RAGGIUNGIBILE — ')+x.detail).join(' | ');}catch(e){$('accountStatus').textContent='Test server non riuscito: '+e.message;}finally{b.disabled=false;}});
+const activeUploads=new Set();
+async function uploadOneQso(x){
+ if(window.activeExtraLog)return;
+ if(activeUploads.has(x.id))return;activeUploads.add(x.id);try{
+ if(!x.upload)x.upload={};
+ const enabled={qrz:!!$('qrzEnabled')?.checked,eqsl:!!$('eqslEnabled')?.checked};
+ // Le preferenze salvate sul bridge sono la fonte autorevole.
+ let cfg;try{cfg=await accountApi('/api/accounts');}catch(e){for(const s of ['qrz','eqsl'])if(!['inviato','confermato'].includes(x.upload[s]))x.upload[s]='bridge non raggiungibile';refresh();return;}
+ const targets=[];if(cfg.settings?.qrz_enabled)targets.push('qrz');if(cfg.settings?.eqsl_enabled)targets.push('eqsl');
+ if(!targets.length){for(const s of ['qrz','eqsl'])if(!['inviato','confermato'].includes(x.upload[s]))x.upload[s]='non attivo';refresh();return;}
+ for(const service of targets){if(['inviato','confermato'].includes(x.upload[service]))continue;x.upload[service]='invio…';refresh();try{const d=await accountApi('/api/qso/upload',{service,qso:x,my_call:$('myCall').value.trim().toUpperCase()});x.upload[service]=d.ok?'inviato':('errore: '+(d.message||'risposta non valida'));}catch(e){x.upload[service]='errore: '+e.message;}const live=qso.find(y=>y.id===x.id);if(live){live.upload={...live.upload,[service]:x.upload[service]};x=live;}refresh();}
+ refresh();
+ }finally{activeUploads.delete(x.id);}
+}
+window.retryQso=id=>{const x=qso.find(z=>z.id===id);if(!x||activeUploads.has(id))return;if(x.upload){if(!['inviato','confermato'].includes(x.upload.qrz))delete x.upload.qrz;if(!['inviato','confermato'].includes(x.upload.eqsl))delete x.upload.eqsl;}uploadOneQso(x);};
+
+$('filter').oninput=refresh;
+$('export').onclick=()=>{let cols=['date','time','call','freq','band','mode','sent','recv','qth','notes'];let csv=[cols.join(';'),...qso.map(x=>cols.map(k=>'"'+String(x[k]??'').replace(/"/g,'""')+'"').join(';'))].join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='radiolog_qso.csv';a.click();URL.revokeObjectURL(a.href)};
+$('clearAll').onclick=()=>{if(confirm('Vuoi eliminare TUTTI i QSO del registro attivo? Nel log principale saranno eliminati anche dal cloud!')){qso=[];refresh()}};
+$('myCall').oninput=()=>{$('heading').textContent=$('myCall').value.trim()?`RadioLog — ${$('myCall').value.trim().toUpperCase()}`:'RadioLog — Logbook radioamatoriale';if(window.activeExtraLog){extraLogs[window.activeExtraLog].call=$('myCall').value;storeExtraLogs();}else rlStorage.setItem('radiolog_call',$('myCall').value)};
+$('myCall').value=rlStorage.getItem('radiolog_call')||'';$('myCall').dispatchEvent(new Event('input'));
+let now=new Date();$('qDate').value=now.toISOString().slice(0,10);$('qTime').value=now.toISOString().slice(11,16);refresh();
+</script><script>window.addEventListener('load',()=>{$('openSpot').onclick=()=>rlSendDialog({dx:$('qCall').value,khz:Number(normalizeFreq($('qFreq').value))*1000,mode:$('qMode').value});});</script><dialog id="alertDialog"><h2>CALL ALERT · Multi-Cluster</h2><label>Nominativi (separati da spazio o virgola)</label><input id="alertList" placeholder="IZ2GMQ IK5WOB"><label><input type="checkbox" id="alertOn" style="width:auto"> Monitoraggio attivo</label><label><input type="checkbox" id="alertFlash" style="width:auto"> Lampeggio</label><label><input type="checkbox" id="alertSound" style="width:auto"> Avviso acustico (opzionale)</label><label>Uscita audio</label><select id="alertOutput"><option value="">Predefinita</option></select><button id="alertDevices" type="button">Seleziona uscita audio</button><label>Durata</label><select id="alertDuration"><option>30</option><option>60</option><option>120</option><option value="0">Fino alla conferma</option></select><div class="row"><button id="alertSave">Salva</button><button id="alertClear">Azzera avvisi</button><button id="alertClose">Chiudi</button></div><p id="alertStatus"></p><div id="alertHistory" style="max-height:300px;overflow:auto"></div></dialog><script>
+var alertCfg=JSON.parse(rlStorage.getItem('radiolog_alert_cfg')||'null')||{calls:'',on:true,flash:true,sound:false,duration:60,output:''};
+var alertUntil=new Map(), alertEvents=[], alertCursor=-1, alertBusy=false;
+function alertCall(call,band){return alertCfg?.on&&alertCfg.flash&&(alertUntil.get(call.toUpperCase())||0)>Date.now()?'<span class="callflash">'+esc(call)+'</span>':coloredCall(call,band);}
+const ab=document.createElement('button');ab.textContent='CALL ALERT';ab.type='button';$('clusterRefresh').after(ab);const summary=document.createElement('div');ab.after(summary);
+function drawAlerts(){summary.textContent=alertEvents.length?dxSourceName(alertEvents[0])+': '+alertEvents[0].call+' · '+alertEvents[0].freq+' kHz · '+alertEvents[0].utc+' UTC · '+alertEvents.length+' avvisi':'';summary.style.cssText='color:#ffed65;font-weight:bold';summary.onclick=()=>{const x=alertEvents[0];if(x)tuneClusterSpot(x.freq,x.call,x.mode_label||x.mode)};summary.style.cursor='pointer';$('alertHistory').innerHTML=alertEvents.map(x=>'<div>'+esc(x.utc+' UTC | '+x.call+' | '+x.freq+' kHz | '+x.skimmer+' | '+dxSourceName(x)+' | '+x.comment)+'</div>').join('');}
+function beep(){if(!alertCfg.sound)return;try{const a=new Audio();const n=4000,b=new ArrayBuffer(44+n*2),v=new DataView(b);const str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,4000*Math.sin(i*2*Math.PI*800/16000),true);a.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.onended=()=>URL.revokeObjectURL(a.src);(async()=>{if(alertCfg.output){if(!a.setSinkId)throw Error('Uscita non supportata');await a.setSinkId(alertCfg.output);}await a.play()})().catch(e=>{$('alertStatus').textContent='Audio: '+e.message;URL.revokeObjectURL(a.src)});}catch(e){$('alertStatus').textContent=e.message;}}
+ab.onclick=()=>{$('alertList').value=alertCfg.calls;$('alertOn').checked=alertCfg.on;$('alertFlash').checked=alertCfg.flash;$('alertSound').checked=alertCfg.sound;$('alertDuration').value=String(alertCfg.duration);if(alertCfg.output&&!Array.from($('alertOutput').options).some(o=>o.value===alertCfg.output))$('alertOutput').add(new Option('Uscita salvata',alertCfg.output));$('alertOutput').value=alertCfg.output;drawAlerts();$('alertDialog').showModal();};
+$('alertDevices').onclick=async()=>{try{if(navigator.mediaDevices.selectAudioOutput){const d=await navigator.mediaDevices.selectAudioOutput();$('alertOutput').add(new Option(d.label||'Uscita selezionata',d.deviceId));$('alertOutput').value=d.deviceId;}else{const ds=await navigator.mediaDevices.enumerateDevices();for(const d of ds.filter(x=>x.kind==='audiooutput'&&x.deviceId))$('alertOutput').add(new Option(d.label||d.deviceId,d.deviceId));}}catch(e){$('alertStatus').textContent=e.message;}};
+$('alertSave').onclick=()=>{alertCfg={calls:$('alertList').value.toUpperCase(),on:$('alertOn').checked,flash:$('alertFlash').checked,sound:$('alertSound').checked,duration:Number($('alertDuration').value),output:$('alertOutput').value};rlStorage.setItem('radiolog_alert_cfg',JSON.stringify(alertCfg));$('alertDialog').close();renderClusterRows();};$('alertClose').onclick=()=>$('alertDialog').close();$('alertClear').onclick=()=>{alertEvents=[];alertUntil.clear();drawAlerts();renderClusterRows();};
+function processAlerts(j){
+ if(clusterSource==='off'){summary.textContent=j.status;return;}
+ if(alertCfg.on){const calls=alertCfg.calls.split(/[\s,;]+/);for(const x of j.spots){if(x.id<=alertCursor||!calls.includes(x.call))continue;alertEvents.unshift(x);alertUntil.set(x.call,alertCfg.duration?Date.now()+alertCfg.duration*1000:Infinity);beep();}}
+ alertCursor=j.cursor;alertEvents=alertEvents.slice(0,500);$('alertStatus').textContent=j.status;drawAlerts();if(!alertEvents.length)summary.textContent=j.status;
+}
+</script><script>
+const key='radiolog_qsos';let cloudApplying=false;
+function newQsoId(){return rlTestUUID()}
+const validId=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x||'');
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(qso,null,2)],{type:'application/json'}));a.download='RadioLog_backup_completo.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('backupActive').onclick=()=>downloadBackup(qso,'RadioLog_registro_'+(window.activeExtraLog?extraLogs[window.activeExtraLog].name:mainLogName()));
+function downloadBackup(data,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download=name.replace(/[\\/:*?"<>|]/g,'_')+'_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+$('cloudBackup').onclick=()=>{try{if(busy){alert('Attendi la fine della sincronizzazione.');return;}const logs=[{id:null,name:mainLogName(),call:rlStorage.getItem('radiolog_call')||'',qsos:window.activeExtraLog?JSON.parse(rlStorage.getItem('radiolog_qsos')||'[]'):qso}];for(const [id,l] of Object.entries(extraLogs))logs.push({id,name:l.name,call:l.call,qsos:window.activeExtraLog===id?qso:JSON.parse(rlStorage.getItem('radiolog_extra_'+id)||'[]')});downloadBackup({format:'RadioLog-MultiLog',version:1,created_at:new Date().toISOString(),logs},'RadioLog_backup_tutti_registri');alert('Backup esportato: '+logs.length+' registri, '+logs.reduce((n,l)=>n+l.qsos.length,0)+' QSO.');}catch(e){alert('Backup non riuscito: '+e.message);}};
+if(qso.some(q=>!validId(q.id))){if(!rlStorage.getItem('radiolog_qsos_pre_cloud'))rlStorage.setItem('radiolog_qsos_pre_cloud',JSON.stringify(qso));qso=qso.map(q=>validId(q.id)?q:{...q,id:newQsoId()});refresh()}
+for(const x of qso)for(const s of ['qrz','eqsl'])if(/^invio/.test(x.upload?.[s]||'')&&x.upload[s]!=='inviato')x.upload[s]='errore: invio interrotto; verifica servizio';
+let snapshot=JSON.parse(JSON.stringify(qso));
+function save(next){try{qso=next;refresh();return true}catch(e){return false}}
+const base='https://vdyxhzqqymfqlapxbkhr.supabase.co', api='sb_publishable_PJEo2Moe-oOyhQzZfuXTxw_5dzps1_W';
+const metaKey=key+'_sync_v2', sessionKey=key+'_session_v2';
+let meta=JSON.parse(rlStorage.getItem(metaKey)||'{"owner":null,"pending":{}}'), session=JSON.parse(rlStorage.getItem(sessionKey)||'null'), busy=false, again=false, loginError='';
+function persist(){rlStorage.setItem(metaKey,JSON.stringify(meta))}
+function status(t){$('cloudStatus').textContent=t}
+function ui(){ $('cloudLoginBox').hidden=!!session; $('cloudLogout').hidden=!session; $('cloudAccount').textContent=session?'Account cloud: '+(session.user?.email||'sessione memorizzata'):'Accesso cloud non effettuato'; }
+function track(next){const old=new Map(snapshot.map(q=>[q.id,q]));for(const q of next){if(JSON.stringify(old.get(q.id))!==JSON.stringify(q))meta.pending[q.id]={id:q.id,data:q,deleted:false,updated_at:new Date().toISOString(),rev:newQsoId()};old.delete(q.id)}for(const q of old.values())meta.pending[q.id]={id:q.id,data:q,deleted:true,updated_at:new Date().toISOString(),rev:newQsoId()};persist();setTimeout(sync,0)}
+async function request(path,method='GET',body,token){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ try{
+  const r=await fetch(base+path,{signal:controller.signal,method,headers:{apikey:api,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json',...(method==='POST'&&path.startsWith('/rest/')?{Prefer:'resolution=merge-duplicates,return=minimal'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  const t=await r.text();let data=null;
+  try{data=t?JSON.parse(t):null}catch{if(r.ok)throw Error('Risposta cloud non valida');}
+  if(!r.ok){
+   const code=String(data?.error_code||data?.code||data?.error||'').replace(/[^a-zA-Z0-9_]/g,'').slice(0,60);
+   const detail=code==='invalid_credentials'?'E-mail o password non riconosciute':code==='email_not_confirmed'?'E-mail non confermata':code==='over_request_rate_limit'?'Troppi tentativi, attendi prima di riprovare':code||'Richiesta rifiutata dal servizio cloud';
+   throw Error('HTTP '+r.status+' · '+detail);
+  }
+  return data;
+ }catch(e){
+  if(e.name==='AbortError'||e.name==='TimeoutError')throw Error('Timeout: il cloud non ha risposto entro 20 secondi');
+  if(e instanceof TypeError)throw Error('Rete non raggiungibile: controlla Internet, Wi-Fi e accesso al servizio cloud');
+  throw e;
+ }finally{clearTimeout(timer);}
+}
+function setSession(s){session={...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600)};rlStorage.setItem(sessionKey,JSON.stringify(session));ui()}
+$('cloudLogin').onclick=async()=>{
+ if(busy){status('Attendi: operazione cloud in corso');return;}
+ loginError='';
+ const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
+ if(!navigator.onLine){loginError='Accesso non disponibile: tablet offline. Riattiva Internet.';status(loginError);return;}
+ if(!email||!password){loginError='Inserisci e-mail e password del cloud RadioLog.';status(loginError);return;}
+ busy=true;const button=$('cloudLogin');button.disabled=true;button.textContent='Accesso in corso…';status('Connessione al cloud…');
+ let ok=false;
+ try{
+  const s=await request('/auth/v1/token?grant_type=password','POST',{email,password});
+  if(!s?.user?.id||!s.access_token)throw Error('Risposta di accesso non valida');
+  if((meta.owner&&meta.owner!==s.user.id)||(ml.owner&&ml.owner!==s.user.id))throw Error('Archivio associato a un altro utente');
+  setSession(s);$('cloudPassword').value='';status('Accesso riuscito');ok=true;
+ }catch(e){
+  loginError='Accesso non riuscito: '+e.message;status(loginError);
+ }finally{busy=false;button.disabled=false;button.textContent='Accedi';}
+ if(ok){loginError='';await sync();}
+};
+$('cloudLogout').onclick=()=>{if(busy)return;loginError='';session=null;rlStorage.removeItem(sessionKey);ui();status('Disconnesso · archivio locale conservato')};
+async function syncMain(){if(window.activeExtraLog)return;if(busy){again=true;return}if(!session||!navigator.onLine){status(!session&&loginError?loginError:'Archivio locale · '+Object.keys(meta.pending).length+' modifiche in attesa');return}busy=true;try{status('Sincronizzazione…');if(!session.expires_at||session.expires_at<Date.now()/1000+90)setSession(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));const uid=session.user.id;if((meta.owner&&meta.owner!==uid)||(ml.owner&&ml.owner!==uid))throw Error('Utente diverso');if(!meta.owner){meta.owner=uid;for(const q of qso)if(!meta.pending[q.id])meta.pending[q.id]={id:q.id,data:q,deleted:false,updated_at:new Date().toISOString(),rev:newQsoId()};persist()}
+const token=session.access_token;let remote=[];for(let offset=0;;offset+=500){let page=await request('/rest/v1/qso?user_id=eq.'+encodeURIComponent(uid)+'&select=id,data,deleted,updated_at&order=id&limit=500&offset='+offset,'GET',null,token);remote.push(...page);if(page.length<500)break}const map=new Map(remote.map(r=>[r.id,r]));const sent=Object.values(meta.pending);for(let i=0;i<sent.length;i+=100){const batch=sent.slice(i,i+100), writes=[];for(const r of batch){const existing=map.get(r.id);if(!existing||Date.parse(existing.updated_at)<=Date.parse(r.updated_at)){const {rev,...row}=r;writes.push({...row,user_id:uid});}}if(writes.length)await request('/rest/v1/qso?on_conflict=id','POST',writes,token);for(const row of writes)map.set(row.id,row);for(const r of batch)if(meta.pending[r.id]?.rev===r.rev)delete meta.pending[r.id];persist();}
+const merged=new Map([...map.values()].filter(r=>!r.deleted).map(r=>[r.id,{...r.data,id:r.id}]));for(const r of Object.values(meta.pending)){if(r.deleted)merged.delete(r.id);else merged.set(r.id,r.data)}cloudApplying=true;try{if(!save([...merged.values()].sort((a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time))))throw Error('Archivio locale non salvato');persist()}finally{cloudApplying=false}status('Sincronizzato · '+qso.length+' QSO · '+new Date().toLocaleTimeString());}catch(e){status('Sincronizzazione non riuscita: '+e.message+' · archivio locale disponibile')}finally{busy=false;if(again){again=false;setTimeout(sync,0)}}}
+$('restoreBackup').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async()=>{
+ try{
+ const file=$('restoreFile').files[0];if(!file)return;
+ const raw=JSON.parse(await file.text());
+ const active=window.activeExtraLog||null;
+ const legacy=Array.isArray(raw);
+ const logs=legacy?[{id:active,name:active?extraLogs[active].name:mainLogName(),qsos:raw}]:raw?.logs;
+ const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+ if((!legacy&&(raw?.format!=='RadioLog-MultiLog'||raw.version!==1))||!Array.isArray(logs)||!logs.length)throw Error('Formato backup non valido');
+ const logIds=new Set(),rowIds=new Set();
+ for(const l of logs){if(!l||!(l.id===null||uuid(l.id))||logIds.has(l.id)||typeof l.name!=='string'||!l.name.trim()||!Array.isArray(l.qsos))throw Error('Registro non valido o duplicato');logIds.add(l.id);for(const x of l.qsos){if(!x||!uuid(x.id)||rowIds.has(x.id)||typeof x.call!=='string'||!x.call.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!/^\d{2}:\d{2}$/.test(x.time))throw Error('QSO non valido o identificativo duplicato');rowIds.add(x.id);}}
+ if(!canSwitch())return;
+ if(!session||!navigator.onLine)throw Error('Collegati al cloud prima del ripristino');
+ // Read current cloud state before planning; no writes during preview.
+ busy=true;
+ try{
+ if(!session.expires_at||session.expires_at<Date.now()/1000+90)setSession(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));
+ const uid=session.user.id,token=session.access_token;
+ if((meta.owner&&meta.owner!==uid)||(ml.owner&&ml.owner!==uid))throw Error('Archivio associato a un altro utente');
+ const [remoteMain,remoteLogs,remoteExtra]=await Promise.all([mlRead('qso',uid,token),mlRead('radiolog_logs',uid,token),mlRead('radiolog_multilog_qso',uid,token)]);
+ const remoteNames=new Map(remoteLogs.filter(r=>!r.deleted).map(r=>[r.id,r.name]));
+ const occupied=new Map();for(const r of remoteExtra)occupied.set(r.id,r.log_id);
+ for(const id of Object.keys(extraLogs))for(const x of JSON.parse(rlStorage.getItem('radiolog_extra_'+id)||'[]'))occupied.set(x.id,id);
+ const plan=[];let added=0,skipped=0,created=0;
+ const signature=x=>[String(x.call||'').trim().toUpperCase(),x.date,String(x.time||'').slice(0,5),String(x.band||'').toLowerCase(),normMode(x.mode)].join('|');
+ for(const l of logs){const id=l.id;const local=id?(active===id?qso:JSON.parse(rlStorage.getItem('radiolog_extra_'+id)||'[]')):(active?qsoMainLocal():qso);
+ const remote=(id?remoteExtra.filter(r=>r.log_id===id):remoteMain).filter(r=>!r.deleted).map(r=>({...r.data,id:r.id}));
+ const ids=new Set([...local,...remote].map(x=>x.id)),keys=new Set([...local,...remote].map(signature));const additions=[];
+ for(const x of l.qsos){if(id&&occupied.has(x.id)&&occupied.get(x.id)!==id)throw Error('Identificativo QSO presente in un altro registro');if(ids.has(x.id)||keys.has(signature(x))){skipped++;continue;}ids.add(x.id);keys.add(signature(x));additions.push(x);added++;}
+ const isNew=!!id&&!extraLogs[id]&&!remoteNames.has(id);if(isNew)created++;
+ plan.push({id,l,local,remote,additions,isNew});}
+ if(!confirm('Ripristino: '+logs.length+' registri, '+created+' da ricreare, '+added+' QSO da recuperare, '+skipped+' già presenti. Nessun QSO esistente verrà sovrascritto. Continuare?'))return;
+ for(const p of plan){const {id,l,additions}=p;if(id){if(!extraLogs[id])extraLogs[id]={name:remoteNames.get(id)||l.name,call:typeof l.call==='string'?l.call:''};if(additions.length){rlStorage.setItem('radiolog_extra_'+id,JSON.stringify([...p.local,...additions]));for(const x of additions){delete ml.pending['q:'+x.id];delete ml.seen['q:'+x.id];}}if(p.isNew){delete ml.pending['l:'+id];delete ml.seen['l:'+id];}}else if(additions.length){const next=[...p.local,...additions];rlStorage.setItem('radiolog_qsos',JSON.stringify(next));for(const x of additions)meta.pending[x.id]={id:x.id,data:x,deleted:false,updated_at:new Date().toISOString(),rev:newQsoId()};persist();}}
+ storeExtraLogs();mlScan();window.activeExtraLog=null;qso=qsoMainLocal();snapshot=JSON.parse(JSON.stringify(qso));$('myCall').value=rlStorage.getItem('radiolog_call')||'';refresh();drawLogs();
+ alert('Ripristino locale: '+added+' QSO recuperati, '+skipped+' già presenti. Avvio sincronizzazione cloud.');
+ }finally{busy=false;}
+ await sync();
+ }catch(e){alert('Ripristino: '+e.message)}finally{$('restoreFile').value=''}
+};
+function qsoMainLocal(){return JSON.parse(rlStorage.getItem('radiolog_qsos')||'[]');}
+
+window.cloudTrack=()=>{if(!cloudApplying&&JSON.stringify(snapshot)!==JSON.stringify(qso))track(qso);snapshot=JSON.parse(JSON.stringify(qso));};$('cloudSync').onclick=sync;window.addEventListener('online',sync);window.addEventListener('offline',()=>status('Offline · archivio locale'));
+</script><dialog id="qrzd" style="background:#18263b;color:white;max-width:90vw;border:1px solid #46617f"><h2>Archivio QRZ</h2><label>Dal (UTC)<input type="date" id="qrzStart" value="1900-01-01"></label><label>Al (UTC)<input type="date" id="qrzEnd"></label><p>Tutti i modi. I possibili duplicati entro 5 minuti sono esclusi dall'importazione automatica.</p><button id="qrzFetch">Scarica anteprima</button> <button id="qrzApply" disabled>Applica</button> <button id="qrzClose">Chiudi</button><p id="qrzReport" style="white-space:pre-wrap"></p></dialog><script>
+let qrRows=null, qrOnly=false;
+const normMode=m=>['USB','LSB','PHONE'].includes(String(m).toUpperCase())?'SSB':String(m||'').toUpperCase();
+const groupKey=x=>[String(x.call||'').trim().toUpperCase(),x.date,String(x.band||'').toLowerCase(),normMode(x.mode)].join('|');
+const minute=x=>Number(x.time.slice(0,2))*60+Number(x.time.slice(3,5));
+function qrPlan(){const additions=[],updates=[],possible=[];let skipped=0;const pool=[...qso];for(const x of qrRows||[]){const matches=pool.filter(y=>groupKey(y)===groupKey(x));const exact=matches.filter(y=>y.time.slice(0,5)===x.time);if(exact.length===1){if(qso.includes(exact[0]))updates.push([exact[0],x]);else if(x.upload.qrz==='confermato')exact[0].upload.qrz='confermato';continue;}if(exact.length>1||matches.some(y=>Math.abs(minute(y)-minute(x))<=5)){possible.push(x);continue;}if(qrOnly){skipped++;continue;}additions.push(x);pool.push(x);}return {additions,updates,possible,skipped};}
+function qrPreview(){const p=qrPlan();$('qrzReport').textContent=`Nuovi: ${p.additions.length} · Già presenti: ${p.updates.length} · Da verificare: ${p.possible.length} · Non importati: ${p.skipped}\n`+p.possible.slice(0,50).map(x=>`${x.call} ${x.date} ${x.time} ${x.band} ${x.mode}`).join('\n');return p;}
+function qrOpen(only){qrOnly=only;qrRows=null;$('qrzEnd').value=new Date().toISOString().slice(0,10);$('qrzApply').disabled=true;$('qrzReport').textContent=only?'Aggiornamento dei QSO esistenti':'Importazione dei QSO mancanti';$('qrzd').showModal();}
+$('qrzDownload').onclick=()=>qrOpen(false);$('qrzConfirm').onclick=()=>qrOpen(true);$('qrzClose').onclick=()=>$('qrzd').close();
+$('qrzFetch').onclick=async()=>{const b=$('qrzFetch');b.disabled=true;$('qrzApply').disabled=true;qrRows=null;$('qrzReport').textContent='Download in corso…';try{const d=await accountApi('/api/qrz/fetch',{start:$('qrzStart').value,end:$('qrzEnd').value});const confirmed=new Set(d.confirmed);qrRows=d.rows.map(r=>{const rawDate=String(r.QSO_DATE||'').trim();const dateIso=/^\d{8}$/.test(rawDate)?rawDate.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'):rawDate.replace(/^(\d{4})[/-](\d{2})[/-](\d{2})$/,'$1-$2-$3');const rawTime=String(r.TIME_ON||'').replace(/[^0-9]/g,'');const time=rawTime.length>=4?rawTime.slice(0,4).replace(/^(\d{2})(\d{2})$/,'$1:$2'):'';return {id:rlTestUUID(),call:r.CALL,date:dateIso,time,band:(r.BAND||'').toLowerCase(),mode:normMode(r.SUBMODE||r.MODE),freq:r.FREQ||'',sent:r.RST_SENT||'',recv:r.RST_RCVD||'',qth:r.QTH||r.COUNTRY||'',notes:r.COMMENT||'',upload:{qrz:confirmed.has(r.APP_QRZLOG_LOGID)?'confermato':'inviato',eqsl:'—'}}}).filter(x=>x.call&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&/^\d{2}:\d{2}$/.test(x.time)&&x.band&&x.mode);qrPreview();const diag=(d.diagnostics||[]).map(x=>`${x.tipo}: QRZ COUNT=${x.count_qrz}, ADIF letto=${x.record_adif_letti}, caratteri=${x.caratteri_adif}${x.motivo?' · '+x.motivo:''}`).join('\n');$('qrzReport').textContent+=`\n\nDiagnostica server: QRZ ha dichiarato ${d.server_records??'—'} record; ADIF letti ${d.parsed_records??'—'}.\n${diag}\nRecord utilizzabili dopo i controlli: ${qrRows.length}.`; $('qrzApply').disabled=false;}catch(e){$('qrzReport').textContent=e.message;}finally{b.disabled=false;}};
+$('qrzApply').onclick=()=>{if(!qrRows)return;const p=qrPreview();if(!confirm(`Importare ${p.additions.length} QSO e aggiornare ${p.updates.length} corrispondenze?`))return;backup();for(const [y,x] of p.updates){y.upload=y.upload||{};if(y.upload.qrz!=='confermato'||x.upload.qrz==='confermato')y.upload.qrz=x.upload.qrz;}qso.push(...p.additions);qso.sort((a,b)=>(a.date+' '+a.time).localeCompare(b.date+' '+b.time));refresh();qrRows=null;$('qrzApply').disabled=true;$('qrzReport').textContent='Operazione completata. Nessun reinvio automatico.';};
+let jtdxLast=null,jtdxReady=false,jtdxBusy=false;
+setInterval(async()=>{if(true)return;jtdxBusy=true;try{const d=await accountApi('/api/state');if(window.activeExtraLog)return;const r=d.last_qso;if(!jtdxReady){jtdxReady=true;jtdxLast=r?.id||null;return;}if(!r||r.id===jtdxLast)return;jtdxLast=r.id;if(!r.call||!r.date||!r.time)return;const band=typeof bandFromFreq==='function'?bandFromFreq(Number(r.freq)):'';const f=Number(r.freq);const ranges=[[1.8,2,'160m'],[3.5,4,'80m'],[7,7.3,'40m'],[10.1,10.15,'30m'],[14,14.35,'20m'],[18.068,18.168,'17m'],[21,21.45,'15m'],[24.89,24.99,'12m'],[28,29.7,'10m'],[50,54,'6m']];const item={...r,id:rlTestUUID(),band:ranges.find(a=>f>=a[0]&&f<=a[1])?.[2]||band||'',qth:r.grid||'',notes:'JTDX',upload:{}};if(qso.some(x=>groupKey(x)===groupKey(item)&&x.time===item.time))return;qso.push(item);refresh();await uploadOneQso(item);}catch(e){}finally{jtdxBusy=false}},2000);
+
+const extraLogs=JSON.parse(rlStorage.getItem('radiolog_extra_registry')||'{}');
+window.activeExtraLog=null;
+function storeExtraLogs(){rlStorage.setItem('radiolog_extra_registry',JSON.stringify(extraLogs));}
+function mainLogName(){return rlStorage.getItem('radiolog_main_log_name')||'Log principale (cloud)';}
+function drawLogs(){const sel=$('logSelect');sel.replaceChildren(new Option(mainLogName(),''));for(const [id,l] of Object.entries(extraLogs))sel.add(new Option(l.name,id));sel.value=window.activeExtraLog||'';const extra=!!window.activeExtraLog;for(const id of ['qrzDownload','qrzConfirm','openSettings'])$(id).disabled=true; $('renameLog').disabled=false;$('deleteLog').disabled=!extra;$('logInfo').textContent=extra?'Registro separato · '+extraLogs[window.activeExtraLog].name+' · QRZ/eQSL disattivati · cloud MultiLog':mainLogName()+' · sincronizzazione cloud e servizi originali';}
+function canSwitch(){if(busy||activeUploads.size||jtdxBusy||$('qrzFetch').disabled){alert('Attendi il completamento delle operazioni in corso.');drawLogs();return false;}return true;}
+function switchLog(id){if(!canSwitch())return false;refresh();window.activeExtraLog=id||null;qso=JSON.parse(rlStorage.getItem(id?'radiolog_extra_'+id:'radiolog_qsos')||'[]');$('myCall').value=id?extraLogs[id].call:rlStorage.getItem('radiolog_call')||'';$('myCall').dispatchEvent(new Event('input'));$('filter').value='';$('qCall').value='';$('qNotes').value='';$('qQth').value='';if(!id)snapshot=JSON.parse(JSON.stringify(qso));refresh();drawLogs();sync();return true;}
+$('logSelect').onchange=()=>switchLog($('logSelect').value);
+$('newLog').onclick=()=>{if(!canSwitch())return;const name=prompt('Nome del nuovo registro');if(!name?.trim())return;const call=prompt('Nominativo del registro',$('myCall').value);if(call===null)return;const id=rlTestUUID();extraLogs[id]={name:name.trim(),call:call.trim().toUpperCase()};storeExtraLogs();switchLog(id);};
+$('renameLog').onclick=()=>{const id=window.activeExtraLog;const name=prompt('Nuovo nome',id?extraLogs[id].name:mainLogName());if(name?.trim()){if(id){extraLogs[id].name=name.trim();storeExtraLogs();}else{rlStorage.setItem('radiolog_main_log_name',name.trim());}drawLogs();}};
+$('deleteLog').onclick=()=>{
+ const id=window.activeExtraLog;if(!id||!canSwitch())return;
+ if(session||ml.owner||ml.pending['l:'+id]?.deleted){alert('Eliminazione Cloud non ancora collaudata. Usa un registro di prova locale non associato al Cloud.');return;}
+ const l=extraLogs[id], count=qso.length;
+ if(!confirm('Eliminare il registro '+l.name+' con '+count+' QSO? Verrà creato un backup.'))return;
+ if(prompt('Per confermare digita ELIMINA')!=='ELIMINA')return;
+ try{
+ const backup={format:'RadioLog-MultiLog',version:1,logs:[{id,name:l.name,call:l.call,qsos:qso}]};
+ const key='radiolog_deleted_backup_'+id+'_'+Date.now();
+ rlStorage.setItem(key,JSON.stringify(backup));
+ downloadBackup(backup,'RadioLog_eliminato_'+l.name);
+ if(!switchLog(''))return;
+ delete extraLogs[id];storeExtraLogs();rlStorage.removeItem('radiolog_extra_'+id);drawLogs();
+ alert('Registro eliminato. Backup JSON richiesto al browser e copia di sicurezza conservata localmente.');
+ }catch(e){alert('Operazione non completata: '+e.message);drawLogs();}
+};
+$('backupRegister').onclick=()=>{const id=window.activeExtraLog||null;downloadBackup({format:'RadioLog-MultiLog',version:1,logs:[{id,name:id?extraLogs[id].name:mainLogName(),call:$('myCall').value,qsos:qso}]},'RadioLog_registro_'+(id?extraLogs[id].name:mainLogName()));};
+$('adifLog').onclick=()=>{const field=(k,v)=>{v=String(v??'');return v?`<${k}:${v.length}>${v}`:''};const out='RadioLog <ADIF_VER:5>3.1.4<EOH>\n'+qso.map(x=>[['CALL',x.call],['STATION_CALLSIGN',$('myCall').value],['QSO_DATE',String(x.date).replaceAll('-','')],['TIME_ON',String(x.time).replaceAll(':','')],['BAND',x.band],['MODE',x.mode],['FREQ',x.freq],['RST_SENT',x.sent],['RST_RCVD',x.recv],['QTH',x.qth],['COMMENT',x.notes]].map(([k,v])=>field(k,v)).join('')+'<EOR>').join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/plain;charset=utf-8'}));a.download='RadioLog_'+(window.activeExtraLog?extraLogs[window.activeExtraLog].name:mainLogName())+'.adi';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+drawLogs();
+function mlApply(){const id=window.activeExtraLog;if(id){if(!extraLogs[id]){window.activeExtraLog=null;qso=JSON.parse(rlStorage.getItem('radiolog_qsos')||'[]');snapshot=JSON.parse(JSON.stringify(qso));}else qso=JSON.parse(rlStorage.getItem('radiolog_extra_'+id)||'[]');refresh();}drawLogs();}
+$('logInfo').insertAdjacentHTML('afterend','<div id="mlStatus">Registri cloud: in attesa</div>');
+
+const mlKey='radiolog_multilog_sync_v3';
+let ml=JSON.parse(rlStorage.getItem(mlKey)||'{"owner":null,"seen":{},"pending":{}}');
+function mlPersist(){rlStorage.setItem(mlKey,JSON.stringify(ml))}
+function mlQueueDelete(logId,q){const k='q:'+q.id;ml.pending[k]={id:q.id,log_id:logId,data:q,deleted:true,updated_at:new Date().toISOString(),rev:newQsoId()};delete ml.seen[k];mlPersist();}
+function mlScan(){const current={};for(const [id,l] of Object.entries(extraLogs)){current['l:'+id]={id,name:l.name,deleted:false};for(const q of JSON.parse(rlStorage.getItem('radiolog_extra_'+id)||'[]'))current['q:'+q.id]={id:q.id,log_id:id,data:q,deleted:false};}for(const [k,v] of Object.entries(current))if(!ml.pending[k]?.deleted&&JSON.stringify(v)!==JSON.stringify(ml.seen[k]))ml.pending[k]={...v,updated_at:new Date().toISOString(),rev:newQsoId()};for(const [k,v] of Object.entries(ml.seen))if(!current[k])ml.pending[k]={...v,deleted:true,updated_at:new Date().toISOString(),rev:newQsoId()};ml.seen=current;mlPersist();}
+async function mlRead(table,uid,token){let rows=[];for(let offset=0;;offset+=500){const page=await request('/rest/v1/'+table+'?user_id=eq.'+uid+'&order=id&limit=500&offset='+offset,'GET',null,token);rows.push(...page);if(page.length<500)return rows;}}
+async function mlSync(){if(busy||!session||!navigator.onLine)return;busy=true;try{if(!session.expires_at||session.expires_at<Date.now()/1000+90)setSession(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));const uid=session.user.id,token=session.access_token;if((ml.owner&&ml.owner!==uid)||(meta.owner&&meta.owner!==uid))throw Error('Archivio associato a un altro utente');ml.owner=uid;mlScan();$('mlStatus').textContent='Sincronizzazione registri in corso…';const [logs,rows]=await Promise.all([mlRead('radiolog_logs',uid,token),mlRead('radiolog_multilog_qso',uid,token)]);const maps={l:new Map(logs.map(r=>[r.id,r])),q:new Map(rows.map(r=>[r.id,r]))};mlScan();for(const type of ['l','q']){const map=maps[type],entries=Object.entries(ml.pending).filter(([k])=>k[0]===type);for(let i=0;i<entries.length;i+=100){const batch=entries.slice(i,i+100),writes=[];for(const [k,r] of batch){const old=map.get(r.id);if(!old||Date.parse(old.updated_at)<=Date.parse(r.updated_at)){const {rev,...row}=r;writes.push({...row,user_id:uid});}}if(writes.length)await request('/rest/v1/'+(type==='l'?'radiolog_logs':'radiolog_multilog_qso')+'?on_conflict=id','POST',writes,token);for(const row of writes)map.set(row.id,row);for(const [k,r] of batch)if(ml.pending[k]?.rev===r.rev)delete ml.pending[k];mlPersist();}}mlScan();for(const [k,r] of Object.entries(ml.pending))maps[k[0]].set(r.id,r);const next={};for(const r of maps.l.values())if(!r.deleted)next[r.id]={name:r.name,call:extraLogs[r.id]?.call||rlStorage.getItem('radiolog_call')||''};for(const id of Object.keys(next)){const rows=[...maps.q.values()].filter(r=>r.log_id===id&&!r.deleted).map(r=>({...r.data,id:r.id}));rlStorage.setItem('radiolog_extra_'+id,JSON.stringify(rows));}for(const id of Object.keys(extraLogs))delete extraLogs[id];Object.assign(extraLogs,next);storeExtraLogs();ml.seen={};for(const [id,l] of Object.entries(extraLogs)){ml.seen['l:'+id]={id,name:l.name,deleted:false};for(const q of JSON.parse(rlStorage.getItem('radiolog_extra_'+id)||'[]'))ml.seen['q:'+q.id]={id:q.id,log_id:id,data:q,deleted:false};}mlPersist();mlApply();$('mlStatus').textContent='Registri sincronizzati · '+new Date().toLocaleTimeString();}catch(e){$('mlStatus').textContent='Registri: '+e.message;}finally{busy=false;if(again){again=false;setTimeout(sync,0);}}}
+async function sync(){await new Promise(r=>setTimeout(r,0));if(busy){again=true;return;}if(!window.activeExtraLog)await syncMain();await mlSync();}
+$('cloudSync').onclick=async()=>{if(!session){$('mlStatus').textContent='Accedi al cloud prima di sincronizzare';if(loginError)status(loginError);return;}if(!navigator.onLine){$('mlStatus').textContent='Offline · sincronizzazione non disponibile';return;}if(busy){again=true;$('mlStatus').textContent='Sincronizzazione in corso · richiesta accodata';return;}$('mlStatus').textContent='Sincronizzazione registri in corso…';try{await sync();}catch(e){$('mlStatus').textContent='Errore sincronizzazione: '+e.message;}};
+
+
+setInterval(()=>{if(!busy)mlScan()},1000);
+// Avvio timer dopo la definizione di tutte le funzioni MultiLog.
+const autoInfo=document.createElement('div');autoInfo.className='small';autoInfo.textContent='TABLET Cloud · AutoSync 15 s · in attesa';$('mlStatus').after(autoInfo);
+async function autoSyncTick(){if(!session||!navigator.onLine||busy){autoInfo.textContent='TABLET Cloud · AutoSync 15 s · '+(!session?'accesso necessario':!navigator.onLine?'offline':'occupato');return;}autoInfo.textContent='TABLET Cloud · AutoSync 15 s · tentativo '+new Date().toLocaleTimeString();try{await sync();}catch(e){autoInfo.textContent='PC v3.2 · AutoSync: '+e.message;}}
+setInterval(autoSyncTick,15000);
+
+async function restoreCloudAtStartup(){
+ ui();
+ if(!session){status('Archivio locale · accedi al cloud');return;}
+ if(!navigator.onLine){status('Offline · sessione conservata');return;}
+ busy=true;
+ try{
+  status('Sessione memorizzata · verifica cloud in corso…');
+  if(!session.expires_at||session.expires_at<Date.now()/1000+90){setSession(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));}
+  else {try{const user=await request('/auth/v1/user','GET',null,session.access_token);setSession({...session,user});}catch(e){if(!/^HTTP 401/.test(e.message))throw e;setSession(await request('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token}));}}
+  status('Cloud collegato · '+(session.user?.email||''));
+ }catch(e){if(/^HTTP (400|401|403)\b/.test(e.message)){session=null;rlStorage.removeItem(sessionKey);ui();status('Sessione non valida · accedi nuovamente');}else{status('Verifica cloud non riuscita: '+e.message+' · sessione conservata');$('cloudLoginBox').hidden=false;}return;}
+ finally{busy=false;}
+ await sync();
+}
+window.addEventListener('load',()=>{restoreCloudAtStartup().catch(e=>status('Avvio cloud: '+e.message));},{once:true});
+</script><style>.rl6radio{background:#102036;border:1px solid #38516f;border-radius:10px;padding:12px;margin:10px 0 16px}.rl6radio button{min-width:60px;margin:3px;padding:9px 12px}.rl6radio .rl6row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.rl6radio button[aria-pressed=true]{outline:2px solid #4bd6a0;background:#087e69;color:white}.rl6radio .rl6display{font:bold 32px monospace;color:#6de4d0}</style><script>(()=>{const q=document.querySelector('.logform'),panel=document.createElement('div');panel.className='rl6radio';const display=$('frequency');display.classList.add('rl6display');const modeLabel=$('radioModeLabel').parentElement;const bandRow=$('stationBands').parentElement;const row=document.createElement('div');row.className='rl6row';for(const [label,code] of [['CW',3],['SSB / USB',1],['LSB',0]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.mode=code;b.onclick=async()=>{if(!writer){$('setMode').value=String(code);$('qMode').value=code===3?'CW':'SSB';$('qMode').dispatchEvent(new Event('change'));return}try{const m=code===3?'CW':'SSB';$('qMode').value=m;$('qSent').value=$('qRecv').value=m==='CW'?'599':'59';if(code!==lastReadMode){await send(0x06,[code]);await send(0x04)}}catch(e){alert(e.message)}};row.append(b)}panel.append(display,modeLabel,bandRow,row);const actions=document.createElement('div');actions.className='rl6row';actions.append($('connect'),$('disconnect'),$('sendQsoFreq'));panel.append(actions);q.querySelector('h2').after(panel);function paint(){for(const b of row.children){b.disabled=false;const code=writer?lastReadMode:($('qMode').value==='CW'?3:$('qMode').value==='SSB'?Number($('setMode').value):null);b.setAttribute('aria-pressed',String(Number(b.dataset.mode)===code||(code===7&&b.dataset.mode==='3')))}}setInterval(paint,400);paint();})();</script></body><style>
+/* RadioLog 6.6 - presentation only */
+:root{color-scheme:dark;--bg:#101827;--panel:#192a40;--ink:#edf5ff;--muted:#b8cbe0;--cyan:#6de4d0;--line:#38516f}
+body{background:#101827;color:#edf5ff;font:15px/1.45 'Segoe UI',system-ui,Arial}
+header{background:#172a43;border-bottom:1px solid #38516f;padding:16px 22px;max-width:none;align-items:center;gap:12px}
+h1{font-size:clamp(22px,3vw,30px);color:#6de4d0}h2{font-size:18px;margin:0 0 12px}h3{font-size:16px;margin:0 0 10px}
+main,.wrap{max-width:1400px;margin:auto;padding:16px 20px 36px}
+main section,.card{background:#192a40;border:1px solid #38516f;border-radius:12px;padding:16px;box-shadow:none;min-width:0}
+label{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:#b8cbe0}
+input,select,textarea{background:#102036;color:#edf5ff;border:1px solid #47617d;border-radius:6px;padding:8px 10px;font:inherit;min-width:0}
+input[type=checkbox],input[type=radio]{width:auto;accent-color:#6de4d0}
+button,button.secondary{background:#216d82;color:#fff;border:1px solid #47617d;border-radius:6px;padding:8px 12px;font:600 14px/1.35 'Segoe UI',system-ui,Arial;max-width:100%}
+button.primary,#saveQso,button.green{background:#087e69;color:white;border-color:#339b86}button.orange{background:#80551e;color:#fff}button.pink{background:#315c89;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #6de4d0;outline-offset:2px}
+button:not(:disabled):hover{filter:brightness(1.13)}a{color:#6de4d0}
+.rl6radio{background:#102036;border:1px solid #47617d;border-radius:10px;padding:12px;margin:8px 0 14px}
+.rl6radio button{min-width:55px;padding:7px 10px;margin:2px;font:600 14px/1.35 'Segoe UI',system-ui,Arial}
+.rl6radio button[aria-pressed=true],.rl6radio button.active{background:#087e69;border-color:#6de4d0;outline:1px solid #6de4d0;color:#fff}
+.rl6radio #radioFreq,.rl6radio #frequency{font:bold clamp(28px,4vw,36px)/1.2 monospace!important;color:#6de4d0;margin:6px 0}
+.rl6radio .vfo62{border-top:1px solid #38516f;padding-top:6px}.vfo62 span{color:#b8cbe0}
+#call,#qCall{font:700 24px/1.2 monospace!important;text-transform:uppercase;letter-spacing:.03em}#freq,#qFreq{font:600 17px monospace}
+th,td{padding:9px 10px;border-bottom:1px solid #38516f;font-size:13px}th{color:#b8cbe0;font-size:12px;background:#102036}td button{font-size:12px;padding:5px 8px}
+[hidden]{display:none!important}
+@media(max-width:750px){header{flex-wrap:wrap;padding:12px}main,.wrap{padding:10px}main section,.card{padding:12px}.brand{flex-wrap:wrap}.metrics{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}}
+
+.brand .logo{background:#216d82;color:#fff;border-radius:10px}.field{gap:4px;margin-bottom:8px}.row{gap:8px}.metric{border-radius:8px}#deleteLog,#clearAll{background:#713d48}#logSelect{font-weight:600}.logform .actions{margin-top:8px}#qCall{min-height:44px}
+</style><dialog id="editStationDialog" style="width:min(650px,95vw);max-height:90vh;overflow:auto;background:#192a40;color:#edf5ff;border:1px solid #47617d;border-radius:12px;padding:20px"><h2>Modifica QSO</h2><form id="editStationForm"><div class="row"><div class="field"><label for="edCall">Nominativo</label><input id="edCall" required></div><div class="field"><label for="edDate">Data UTC</label><input id="edDate" type="date" required></div><div class="field"><label for="edTime">Ora UTC</label><input id="edTime" type="time" step="1" required></div></div><div class="row"><div class="field"><label for="edFreq">Frequenza MHz</label><input id="edFreq" required inputmode="decimal"></div><div class="field"><label for="edBand">Banda (automatica)</label><input id="edBand" readonly></div><div class="field"><label for="edMode">Modo</label><select id="edMode"></select></div></div><div class="row"><div class="field"><label for="edSent">RST inviato</label><input id="edSent" maxlength="3"></div><div class="field"><label for="edRecv">RST ricevuto</label><input id="edRecv" maxlength="3"></div></div><div class="field"><label for="edQth">QTH</label><input id="edQth"></div><div class="field"><label for="edNotes">Note</label><input id="edNotes"></div><p class="small">Modifica locale: nessun comando CAT e nessun invio automatico a QRZ/eQSL. Eventuali copie già inviate devono essere corrette separatamente.</p><p id="edError" role="alert"></p><div class="actions"><button class="green" type="submit">Salva modifica</button><button class="secondary" type="button" id="edCancel">Annulla</button></div></form></dialog><script>
+(()=>{let editing=null;const dialog=$('editStationDialog');const fields={call:'edCall',date:'edDate',time:'edTime',freq:'edFreq',mode:'edMode',sent:'edSent',recv:'edRecv',qth:'edQth',notes:'edNotes'};
+function band(){const n=Number(normalizeFreq($('edFreq').value));$('edBand').value=n>0?bandForMHz(n):'';}
+$('edFreq').addEventListener('input',band);freqKeyboard($('edFreq'));
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button.editStationQso');if(!b)return;const x=qso.find(z=>z.id===b.dataset.id);if(!x)return;if(busy||activeUploads.has(x.id)){alert('Attendi il completamento delle operazioni in corso.');return;}editing={id:x.id,log:window.activeExtraLog||null,original:JSON.stringify(x)};const modes=[...new Set(['CW','SSB','FM','AM','Altro',String(x.mode||'')])].filter(Boolean);$('edMode').replaceChildren(...modes.map(m=>new Option(m,m)));for(const [k,id] of Object.entries(fields))$(id).value=x[k]??'';$('edError').textContent='';band();dialog.showModal();});
+$('edCancel').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{editing=null});
+$('editStationForm').onsubmit=e=>{e.preventDefault();const fail=m=>{$('edError').textContent=m;};if(!editing)return;if(busy||activeUploads.has(editing.id))return fail('Attendi la fine delle operazioni in corso.');if((window.activeExtraLog||null)!==editing.log)return fail('Registro cambiato: annulla e riapri la modifica.');const i=qso.findIndex(x=>x.id===editing.id);if(i<0||JSON.stringify(qso[i])!==editing.original)return fail('QSO cambiato nel frattempo: annulla e riapri.');const changes={};for(const [k,id] of Object.entries(fields))changes[k]=$(id).value.trim();changes.call=changes.call.toUpperCase();changes.freq=normalizeFreq(changes.freq);if(!changes.call||!changes.date||!changes.time||!Number(changes.freq)||Number(changes.freq)<=0)return fail('Controlla nominativo, data, ora e frequenza.');changes.band=bandForMHz(Number(changes.freq));const previous=qso[i];if(Object.values(previous.upload||{}).some(v=>['inviato','confermato'].includes(v))&&!confirm('QSO già inviato: la modifica non aggiorna QRZ/eQSL. Continuare?'))return;const next={...previous,...changes};try{const rows=qso.slice();rows[i]=next;rlStorage.setItem(editing.log?'radiolog_extra_'+editing.log:'radiolog_qsos',JSON.stringify(rows));qso=rows;refresh();if(editing.log){mlScan();sync();}dialog.close();}catch(err){fail('Errore durante il salvataggio: '+err.message);}};
+})();</script>
+<style>.vfo62 .rlsplit[aria-pressed="true"]{background:#087e69;color:white}.vfo62 .rlsplit[aria-pressed="false"]{background:#216d82;color:white}</style>
+
+<script>rlOrderButton($('rows'),refresh);const it=document.createElement('label');it.innerHTML='<input type="checkbox" id="rlItaly"> Solo stazioni italiane';$('clusterFilters').after(it);$('rlItaly').onchange=renderClusterRows;</script></html>
+
+<script>window.addEventListener('load',()=>{if(parent!==window&&parent.catConnected&&parent.catConnected())document.getElementById('connect').click();const b=document.getElementById('catDisconnect');if(b)b.onclick=()=>{if(parent!==window&&parent.disconnectCAT)parent.disconnectCAT();else alert('Torna al menu generale per scollegare la CAT')};});</script><style>.rl6radio{padding:9px;margin:6px 0 10px}.rl6radio button{background:#216d82;color:#fff;border:1px solid #47617d;border-radius:6px;font:600 14px Segoe UI,Arial;padding:7px 10px;min-width:55px;margin:2px}.rl6radio button[aria-pressed=true],.rl6radio button.active{background:#087e69;outline:1px solid #6de4d0}.rl6radio .bandbar,#stationBands{margin:4px 0!important}.rl6radio #radioFreq,.rl6radio #frequency{font:bold 32px monospace!important;color:#6de4d0;margin:4px 0}.rl6radio .vfo62{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}.vfo62 span{font-size:12px;color:#b8cbe0}.rl6radio #radioFreq{line-height:1.2}.rl6radio label{font-size:12px}</style><script>(()=>{const panel=document.querySelector('.rl6radio');if(!panel)return;const row=document.createElement('div');row.className='vfo62';const info=document.createElement('span');info.textContent='MAIN/SUB: selezione non verificata';let busy=false;for(const [label,code] of [['VFO MAIN',0xD0],['VFO SUB',0xD1],['CHANGE ↑↓',0xB0]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=async()=>{if(busy||!writer)return;busy=true;try{if(code===0xB0){await send(0x07,[0xD0]);await new Promise(r=>setTimeout(r,150));}await send(0x07,[code]);if(code===0xB0)await new Promise(r=>setTimeout(r,200)); info.textContent='Richiesto '+label+' — verifica sulla radio';await send(0x03);await send(0x04);}catch(e){info.textContent='CAT: '+e.message}finally{busy=false}};row.append(b)}row.append(info);panel.prepend(row);setInterval(()=>{for(const b of row.querySelectorAll('button'))b.disabled=busy||!writer;if(!writer)info.textContent='MAIN/SUB: selezione non verificata';},300);const stats=document.querySelector('.card.stats');if(stats)document.querySelector('.logform').after(stats);})();</script>
+<script>(()=>{const row=document.querySelector('.vfo62');if(!row)return;
+const b=document.createElement('button');b.type='button';b.className='rlsplit';b.disabled=true;row.insertBefore(b,row.querySelector('span'));
+let state=null,stamp=0,connection=null,pending=false,tries=0,querying=false;
+const tx=(...args)=>send(0x0F,args);
+function paint(){const known=state!==null&&Date.now()-stamp<4500;b.textContent=known?'SPLIT '+(state?'ON':'OFF'):'SPLIT ?';b.setAttribute('aria-pressed',known?String(!!state):'mixed');b.disabled=!writer||pending;b.title=known?'Stato letto dalla radio':'Stato non confermato: scegli ON oppure OFF e verifica sulla radio';}
+window.rlSplitRead=v=>{if(writer&&(v===0||v===1)){state=v;stamp=Date.now();tries=0;paint()}};
+b.onclick=async()=>{if(!writer||pending||false)return;let target;if(state!==null&&Date.now()-stamp<4500)target=1-state;else{const choice=prompt('SPLIT: digita 1 per ON oppure 0 per OFF. Verifica lo stato sul display della radio.','');if(choice!=='0'&&choice!=='1')return;target=Number(choice)}pending=true;state=null;paint();try{await tx(target);await new Promise(r=>setTimeout(r,250));tries=0;await tx();}catch(e){alert('SPLIT: '+e.message)}finally{pending=false;paint()}};
+setInterval(async()=>{if(connection!==writer){connection=writer;state=null;stamp=0;tries=0;}paint();if(!writer||pending||querying||false||tries>=3)return;querying=true;tries++;try{await tx()}catch{}finally{querying=false}},1500);paint();
+})();</script>
+
+<script>
+(()=>{
+const signature=x=>[x.call.trim().toUpperCase(),x.date,x.time.slice(0,5),x.band.toLowerCase().replace(/\s/g,''),String(x.mode).toUpperCase().replace(/^(USB|LSB)$/,'SSB').replace(/^CW-R$/,'CW')].join('|');
+function plan(rows,current){
+ if(!Array.isArray(rows)||!rows.length)throw Error('Seleziona un backup di un singolo registro con QSO.');
+ const ids=new Set(current.map(x=>x.id)),keys=new Set(current.map(signature)),added=[];let skipped=0;
+ for(const x of rows){if(!x||!validId(x.id)||!['call','date','time','band','mode','freq','sent','recv','qth','notes'].every(k=>typeof x[k]==='string')||!x.call.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!/^\d{2}:\d{2}(:\d{2})?$/.test(x.time)||!normalizeFreq(x.freq)||Number(normalizeFreq(x.freq))<=0||!x.band.trim()||!x.mode.trim()||(x.upload!=null&&(typeof x.upload!=='object'||Array.isArray(x.upload))))throw Error('QSO non valido: nessun dato importato.');
+ if(ids.has(x.id)||keys.has(signature(x))){skipped++;continue;}ids.add(x.id);keys.add(signature(x));added.push(x);}
+ return {added,skipped};
+}
+$('importLocalJson').onclick=()=>{if(session)return alert('Esci dal cloud prima di importare in locale.');$('importLocalFile').click();};
+$('importLocalFile').onchange=async()=>{const f=$('importLocalFile'),id=window.activeExtraLog||null;try{if(!f.files[0])return;const raw=JSON.parse(await f.files[0].text());if(session||busy||activeUploads.size||jtdxBusy||(window.activeExtraLog||null)!==id)throw Error('Registro cambiato o operazioni in corso: riprova offline.');const rows=Array.isArray(raw)?raw:raw?.format==='RadioLog-MultiLog'&&raw.version===1&&raw.logs?.length===1?raw.logs[0].qsos:null;const {added,skipped}=plan(rows,qso);if(!added.length)return alert('Nessun nuovo QSO. Duplicati: '+skipped);const name=id?extraLogs[id].name:mainLogName();if(!confirm('Registro: '+name+'\nNuovi QSO: '+added.length+'\nDuplicati esclusi: '+skipped+'\nNessun invio QRZ/eQSL. Continuare?'))return;
+const before=JSON.parse(JSON.stringify(qso)),backup={format:'RadioLog-MultiLog',version:1,logs:[{id,name,call:$('myCall').value,qsos:before}]};rlStorage.setItem('radiolog_pre_import_'+rlTestUUID(),JSON.stringify(backup));downloadBackup(backup,'RadioLog_prima_importazione_'+name);qso=[...before,...added];refresh();if(id)mlScan();alert('Importati '+added.length+' QSO; duplicati esclusi: '+skipped+'. Totale: '+qso.length+'. Cloud scollegato.');}catch(e){alert('Importazione: '+e.message)}finally{f.value='';}};
+})();
+</script>
+<script>(()=>{function paintManual(){if(writer)return;paintStationBands();const f=Number(normalizeFreq($('qFreq').value));$('frequency').textContent=f>0?formatVfo(f)+' MHz · manuale':'Frequenza manuale';$('radioModeLabel').textContent='CAT scollegata';}function side(){if(!writer&&$('qMode').value==='SSB')$('setMode').value=['160m','80m','40m'].includes($('qBand').value)?'0':'1';paintManual();}for(const id of ['qBand','qFreq'])$(id).addEventListener(id==='qBand'?'change':'input',side);$('qMode').addEventListener('change',e=>{if(e.isTrusted)side();else paintManual()});side();setInterval(paintManual,500);})();</script><style id="tablet72c">button, .rl6radio button{min-height:48px;touch-action:manipulation;font-size:16px;padding:10px 12px}input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea{min-height:46px;font-size:16px}input[type=checkbox],input[type=radio]{min-width:22px;min-height:22px;vertical-align:middle}.rl6radio .rl6row,.rl6radio .vfo62{display:flex;flex-wrap:wrap;gap:8px}.rl6radio .bandbar,#stationBands{gap:8px!important}.rl6radio button[data-band]{min-width:64px}.rl6radio button[data-mode]{min-width:80px}.rl6radio button:disabled{opacity:.55}.rl72notice{color:#b8cbe0;font-size:14px;margin:8px 0}.rl72notice strong{color:#ffd482}#spotList button{min-height:48px;white-space:normal;gap:6px;text-align:left}#spotList{max-height: min(55vh,520px);overflow:auto;overscroll-behavior:contain}.tablewrap{max-width:100%;overflow:auto}#qLayout>*,.grid>*,.row>*{min-width:0} @media(max-width:850px){header,main,.wrap{padding:12px!important}header,.brand{flex-wrap:wrap}section,.card{padding:12px!important}#qLayout{display:block!important}#bandMap{margin-top:16px}.metrics{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.field{min-width:120px}.grid{gap:10px}#radioFreq,#frequency{font-size:clamp(22px,5vw,32px)!important}}@media(max-width:480px){.rl6radio button{flex-grow:1}.row .field{flex-basis:44%}.brand h1{overflow-wrap:anywhere}#saveQso,#form button.primary{width:100%}}</style><script>(()=>{const panel=document.querySelector('.rl6radio');if(!panel)return;const note=document.createElement('p');note.className='rl72notice';note.innerHTML='<strong>CAT non disponibile · modalità manuale</strong> — collegamento radio predisposto, trasporto da implementare. Nessun comando inviato alla radio.';panel.append(note);const ids=['connect', 'disconnect', 'sendQsoFreq', 'stationFil', 'readFreq', 'writeFreq', 'writeMode'];for(const id of ids){const b=document.getElementById(id);if(b){b.disabled=true;b.title='Disponibile in una futura fase CAT';}}const connect=document.getElementById('connect');connect.textContent='Collega CAT';document.getElementById('disconnect').textContent='Scollega CAT';const settings=document.createElement('button');settings.type='button';settings.textContent='Impostazioni CAT';settings.onclick=()=>{alert('CAT tablet — predisposizione\nRadio: Icom IC-756 PRO III\nTrasporto non ancora implementato.\nBanda, frequenza e modo disponibili manualmente.');};panel.querySelector('.rl6row:last-child')?.append(settings);if(!settings.isConnected)panel.append(settings);})();</script><script>
+(()=>{const sel=$('multiSource'),node=$('dxNode'),btn=$('multiApply');sel.value='off';node.onchange=()=>node.dataset.dirty='1';sel.onchange=()=>sel.dataset.dirty='1';
+btn.onclick=async()=>{if(clusterApplying)return;clusterApplying=true;++clusterEpoch;btn.disabled=sel.disabled=node.disabled=true;$('multiStatus').textContent='Applicazione sorgente…';
+try{const r=await rlDisabledFetch('/api/cluster/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:sel.value,dx_node:node.value,call:clusterLogin($('myCall').value)})});const d=await r.json();if(!r.ok||!d.ok||typeof d.generation!=='number'||typeof d.dx_node!=='string'||!d.received_by_source)throw Error(d.error||'Server Multi-Cluster non aggiornato');delete sel.dataset.dirty;delete node.dataset.dirty;updateStationSource(d);$('clusterStatus').textContent=d.status+' · Ricevuti 0 spot';}
+catch(e){$('multiStatus').textContent=e.message;}finally{clusterApplying=false;btn.disabled=sel.disabled=node.disabled=false;refreshCluster();}};
+clusterReady=true;rlClusterControls(sel,node,btn,refreshCluster);setInterval(refreshCluster,15000);refreshCluster();})();
+</script><script>
+window.addEventListener('load',()=>{
+const note=document.createElement('p');note.className='rl72notice';note.textContent='TABLET 8.0c-protetta-spot · archivio locale + cloud Stazione · cluster remoto configurabile. CAT, QRZ/eQSL e JTDX non disponibili.';document.querySelector('header').append(note);
+for(const id of ['openSettings','qrzDownload','qrzConfirm']){const el=document.getElementById(id);if(el){el.disabled=true;el.title=RL_REMOTE_UNAVAILABLE;el.onclick=(ev)=>{ev.preventDefault();alert(RL_REMOTE_UNAVAILABLE);};}}
+});
+</script><script>rlOrderButton($('rows'),refresh);const it=document.createElement('label');it.innerHTML='<input type="checkbox" id="rlItaly"> Solo stazioni italiane';$('clusterFilters').after(it);$('rlItaly').onchange=renderClusterRows;</script>
+<style>header,main,.wrap{max-width:none!important}#clusterRows button{min-height:48px}#clusterRows td{overflow-wrap:anywhere}</style>
