@@ -48,7 +48,9 @@ function rlContestAlert(list,refresh){const b=document.createElement('button');b
 
 /* Explicit, authenticated DXFUN posting. No automatic retries. */
 let rlSendBusy=false;
+const RL_SEND_ENABLED=false;
 function rlSendDialog(prefill={}){
+ if(!RL_SEND_ENABLED){alert('Invio spot temporaneamente sospeso. La ricezione RBN e DXFUN resta attiva.');return;}
  if(rlSendBusy)return;
  let url;try{url=rlRemoteURL(rlStorage.getItem('remote_cluster_url'));if(!rlRemoteToken(url))throw Error()}catch{alert('Configura URL cluster remoto e Chiave cluster prima di inviare');return}
  const dlg=document.createElement('dialog'), f=document.createElement('form');
