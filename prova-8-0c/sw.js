@@ -1,6 +1,6 @@
 /* Cache only static RadioLog code, never QSO, account or API responses. */
 const CACHE_PREFIX='rl-tablet-static:'+self.registration.scope+':';
-const CACHE=CACHE_PREFIX+'8.0c-protetta-spot-v2';
+const CACHE=CACHE_PREFIX+'8.0c-protetta-spot-v3';
 const ASSETS=['index.html','menu.html','station.html','contest-award.html','contest-cloud.js','local-runtime.js','remote-cluster.js','cty.dat','manifest.webmanifest','favicon.ico','radiolog-icon-192.png','radiolog-icon-512.png'];
 const base=new URL('./',self.location.href);
 const assetUrls=ASSETS.map(x=>new URL(x,base).href);

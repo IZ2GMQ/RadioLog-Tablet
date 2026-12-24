@@ -74,7 +74,7 @@ function rlSendDialog(prefill={}){
   rlSendBusy=true;send.disabled=true;close.disabled=true;status.textContent='Attesa risposta DXFUN…';
   let confirmed=false;
   try{
-   const r=await fetch(new URL('/spot',url).href,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(d),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(75000)});
+   const r=await fetch(new URL('/spot',url).href,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(d),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(95000)});
    const j=await r.json();confirmed=r.ok&&j.confirmed===true;status.textContent=j.error||j.message||'Risposta non confermata';status.style.color=confirmed?'#8ff5a9':'#ffd482';
    if(!confirmed)status.textContent+=' · Nessun reinvio automatico.';
   }catch{status.textContent='Risposta assente: lo spot potrebbe essere stato pubblicato. Controlla DXFUN prima di riprovare.'}
