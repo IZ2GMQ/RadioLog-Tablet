@@ -1,11 +1,11 @@
-/* RadioLog Tablet 8.0b: independent storage on this origin. */
+/* RadioLog Tablet 8.0c: independent storage on this origin. */
 'use strict';
 const rlStorage = Object.freeze({
   getItem(key) { return localStorage.getItem('radiolog_tablet8:' + key); },
   setItem(key, value) { localStorage.setItem('radiolog_tablet8:' + key, value); },
   removeItem(key) { localStorage.removeItem('radiolog_tablet8:' + key); }
 });
-const RL_REMOTE_UNAVAILABLE = 'Non disponibile nella Beta 8.0b: servizio remoto da configurare';
+const RL_REMOTE_UNAVAILABLE = 'Non disponibile nella versione tablet 8.0c: servizio remoto da configurare';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
@@ -46,7 +46,7 @@ const rlLocalApi = (() => {
     if(path==='log')return load(db);
     if(path==='swl/log')return load(swl);
     if(path==='hamqth/status')return {enabled:false,error:RL_REMOTE_UNAVAILABLE};
-    if(path==='cluster'||path==='cluster/connect'||path==='cluster/disconnect'||path==='hamqth/lookup'||path==='calendar/refresh'||path==='send')throw Error(RL_REMOTE_UNAVAILABLE);
+    if(path==='hamqth/lookup'||path==='send')throw Error(RL_REMOTE_UNAVAILABLE);
     if(path==='swl/save'){const rows=load(swl),r={...q,id:crypto.randomUUID()};rows.push(r);save(swl,rows);return r;}
     if(path==='swl/delete'){const rows=load(swl).filter(r=>r.id!==q.id);save(swl,rows);return rows;}
     let rows=load(db);
@@ -93,5 +93,11 @@ const rlLocalApi = (() => {
     }
     throw Error('Funzione non disponibile');
   }
-  return async(path,data)=> navigator.locks?.request ? navigator.locks.request('rl-tablet8-local-api',()=>run(path,data)):run(path,data);
+  return async(path,data)=> path==='calendar/refresh' ? rlRemoteCalendar() : path.startsWith('cluster') ? rlRemoteCluster(path,data) : navigator.locks?.request ? navigator.locks.request('rl-tablet8-local-api',()=>run(path,data)):run(path,data);
 })();
+
+// Public calendar, independent of the cluster key and all QSO/cloud credentials.
+async function rlRemoteCalendar(){
+ const r=await fetch('https://radiolog-cluster.onrender.com/calendar',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(110000)});
+ const j=await r.json();if(!r.ok||!Array.isArray(j.events)||!j.events.length)throw Error(j.error||'Calendario non disponibile');return j;
+}

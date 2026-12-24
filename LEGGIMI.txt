@@ -1,52 +1,54 @@
-RadioLog TABLET Cloud 8.0a BETA - prima fase autonoma
-====================================================
+RadioLog TABLET Cloud 8.0c — aggiornamento del 24/12/2026
+=========================================================
 
-Questi file costituiscono un sito statico installabile, separato da
-RadioLog-Mobile e dalla versione TABLET 7.2g. Nessun Python sul PC.
-Non aprire gli HTML con doppio clic: usare l'indirizzo HTTPS di GitHub Pages.
+Aggiornamento dalla 8.0b: stesso indirizzo, icona e archivio locale.
+Stazione: sincronizzazione con account RadioLog Mobile; Contest: cloud
+attivabile per registro; Award e SWL: salvataggio locale. Prima di ogni
+aggiornamento salvare i backup JSON in tutte le attività. Non cancellare
+mai i dati del browser e non disinstallare l'icona per aggiornare.
 
-Funzioni di questa fase:
-- Stazione: registri locali, backup, modifica/cancellazione dei QSO, export;
-  accesso e sincronizzazione tramite il cloud Supabase esistente del Mobile,
-  con lo stesso account. Accesso cloud da collaudare con un registro di prova.
-- Contest/Award/SWL: registrazione e gestione locale nel browser, export e
-  backup. NON sincronizzati al cloud in questa fase.
-- Cache offline: dopo aver aperto il menu online attendere "File offline
-  pronti" e aprire una volta i registri. In Chrome "Installa e crea
-  scorciatoia" > "Installa" se disponibile. Testare con PC spento
-  e Internet disattivato. Non cancellare i dati di Chrome.
-- I collegamenti RBN/DXFUN, QRZ/eQSL, JTDX, CAT, HamQTH, calendario
-  online e UDP HamAward richiedono un servizio remoto: non disponibili
-  in autonomia in questa prima fase. Il codice del cluster 7.2g resta
-  nella versione locale, che va conservata.
+Cluster remoto RBN + DXFUN: funziona via Internet senza PC acceso.
+URL cluster remoto (incluso /feed):
+https://radiolog-cluster.onrender.com/feed
+Inserire la chiave privata di Render tramite Chiave cluster. Non inserirla
+nei file del sito pubblico. La chiave viene conservata nella sessione
+corrente; dopo la chiusura potrebbe essere necessario reinserirla.
+Selezionare RBN + DX Cluster e DXFUN · 8000, quindi Connetti / Applica.
+La selezione si conserva passando da Stazione a Contest e Award nella
+stessa sessione. Disconnetti ferma la ricezione nell'app. Il servizio
+remoto gratuito può richiedere circa un minuto al primo risveglio.
+HRDLog non attivo nel servizio. Invio spot sospeso fino a nuovo collaudo.
 
-Pubblicazione GitHub Pages (nuovo repository, non il Mobile)
-1. Accedere a GitHub e creare RadioLog-Tablet.
-2. Estrarre lo ZIP; caricare solo i file al suo interno nella radice
-   del nuovo repository, non la cartella esterna o lo ZIP.
-3. Commit changes. In Settings > Pages, Source: Deploy from a branch;
-   Branch: main, / (root); Save.
-4. Attendere la conferma di pubblicazione e aprire l'indirizzo indicato.
-   Previsto: https://iz2gmq.github.io/RadioLog-Tablet/
-5. Dal tablet aprire Chrome e il nuovo indirizzo. Attendere "File
-   offline pronti". Creare la nuova icona RadioLog Tablet.
-6. Prima provare senza collegare l'account cloud: registrare e
-   cancellare un QSO di prova. Per il test cloud, fare prima backup
-   completo dei registri esistenti, accedere con il proprio account
-   RadioLog e usare un registro di prova distinto.
+Calendario Contest: aggiornamento online automatico e manuale; intervallo
+mobile di circa 90 giorni prima e 90 giorni dopo, più gli eventi passati
+conservati dai precedenti aggiornamenti. Fonte Contest Clock (W4GGJ),
+https://contestclock.com/data — CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
+Le date sono calcolate: verificare sempre il regolamento dell'organizzatore.
+Il calendario non modifica i registri QSO. In caso di errore mantiene
+l'ultimo elenco disponibile.
 
-GitHub Pages e' pubblico: non caricare log personali, file JSON di backup,
-password, chiavi API private, o altri dati personali sul repository.
-La chiave publishable di Supabase e' una chiave pubblica per il browser,
-non una password. Il cloud deve mantenere attive le regole RLS per utente.
-Non inserire mai password/chiavi private nel codice.
-I dati del nuovo sito sono separati da RadioLog Mobile tramite prefisso
-dedicato. L'accesso cloud va fatto una sola volta sul nuovo sito.
-I dati locali della 7.2g non vengono copiati automaticamente. Conservare
-i backup prima di qualsiasi migrazione. Utilizzare un solo tab RadioLog
-Tablet per volta; preferire backup periodici, la memoria del browser
-puo' essere rimossa dal sistema.
+CAT, HamQTH, QRZ/eQSL, JTDX e invio UDP non disponibili sul tablet.
+Non aprire gli HTML con doppio clic: usare GitHub Pages via HTTPS.
 
-Collaudo: controlli sintattici JS, cache offline e flusso cloud
-simulati, registri locali e duplicati. Installazione su Android e
-sincronizzazione sul vero account non ancora verificate.
+Pubblicazione ufficiale (solo RadioLog-Tablet):
+1. Conservare un backup completo della precedente versione e dei registri.
+2. Caricare esclusivamente i 17 file di TabletGitHub nella radice di
+   IZ2GMQ/RadioLog-Tablet, branch main, NON in prova-8-0c.
+   Non caricare lo ZIP o la sua cartella esterna.
+3. Attendere la spunta verde del deployment GitHub Pages.
+4. Aprire RadioLog dal tablet con la solita icona. Se compare la vecchia
+   versione, chiudere e riaprire o ricaricare dal browser senza cancellare
+   i dati. Attendere il completamento della cache offline.
+5. Verificare che tutti i QSO e registri siano presenti, prima di registrare
+   nuovi QSO; provare cloud, ricezione cluster e cambio attività.
+6. Se mancano dati, fermarsi: non sincronizzare un registro vuoto e non
+   cancellare dati. Conservare i backup e verificare account/registro.
+
+Indirizzo ufficiale:
+https://iz2gmq.github.io/RadioLog-Tablet/
+
+GitHub Pages è pubblico: non caricare log personali, backup JSON, password,
+chiavi private o dati personali. I dati del Mobile e del Tablet hanno
+archivi locali separati. Conservare sempre backup periodici, anche se il
+browser ha concesso memoria persistente. PC e smartphone non modificati.
