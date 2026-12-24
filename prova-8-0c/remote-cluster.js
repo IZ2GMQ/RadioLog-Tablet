@@ -1,5 +1,6 @@
 /* Read-only remote feed. No QSO or cloud credentials are transmitted. */
 const RL_TOKEN_SESSION='radiolog_tablet8:remote_cluster_token';
+const RL_SELECTION_SESSION='radiolog_tablet8:remote_cluster_selection';
 function rlRemoteURL(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/feed')throw Error('Serve URL HTTPS del servizio con /feed');return u;}
 function rlRemoteToken(url){try{const saved=JSON.parse(sessionStorage.getItem(RL_TOKEN_SESSION)||'null');return saved?.url===url.href?saved.token:''}catch{return ''}}
 function rlTokenDialog(refresh){
@@ -10,9 +11,23 @@ function rlTokenDialog(refresh){
  save.textContent='Salva per questa sessione';save.type='submit';clear.textContent='Dimentica chiave';clear.type='button';cancel.textContent='Annulla';cancel.type='button';
  f.append(label,save,clear,cancel);dlg.append(f);document.body.append(dlg);dlg.addEventListener('close',()=>{input.value='';dlg.remove()});
  f.onsubmit=e=>{e.preventDefault();if(!/^[!-~]{32,256}$/.test(input.value)){alert('Chiave non valida: almeno 32 caratteri senza spazi');return}try{sessionStorage.setItem(RL_TOKEN_SESSION,JSON.stringify({url:u.href,token:input.value}));rlGeneration++;dlg.close();refresh()}catch{alert('Impossibile salvare la chiave per questa sessione')}};
- clear.onclick=()=>{sessionStorage.removeItem(RL_TOKEN_SESSION);rlSelection.source='off';rlGeneration++;dlg.close();refresh()};cancel.onclick=()=>dlg.close();dlg.showModal();
+ clear.onclick=()=>{sessionStorage.removeItem(RL_TOKEN_SESSION);rlSetSelection({source:'off',dx_node:rlSelection.dx_node});dlg.close();refresh()};cancel.onclick=()=>dlg.close();dlg.showModal();
 }
 let rlSelection={source:'off',dx_node:'hrdlog'},rlGeneration=0;
+function rlSetSelection(selection){
+ rlSelection={source:selection.source,dx_node:selection.dx_node==='dxfun'?'dxfun':'hrdlog'};rlGeneration++;
+ try{let url='';try{url=rlRemoteURL(rlStorage.getItem('remote_cluster_url')).href}catch{}sessionStorage.setItem(RL_SELECTION_SESSION,JSON.stringify({...rlSelection,url}));}catch{}
+}
+function rlRestoreSelection(){
+ let selection={source:'off',dx_node:'hrdlog'};
+ try{const saved=JSON.parse(sessionStorage.getItem(RL_SELECTION_SESSION)||'null');if(saved&&['off','rbn','dx','both'].includes(saved.source)){
+  selection.dx_node=saved.dx_node==='dxfun'?'dxfun':'hrdlog';
+  if(saved.source!=='off'){const u=rlRemoteURL(rlStorage.getItem('remote_cluster_url'));if(saved.url===u.href&&rlRemoteToken(u))selection.source=saved.source;}
+ }}catch{}
+ if(selection.source!==rlSelection.source||selection.dx_node!==rlSelection.dx_node){rlSelection=selection;rlGeneration++;}
+}
+rlRestoreSelection();
+
 function rlItalian(c){return /^(I[A-Z]{0,2}[0-9]|I\/)/i.test(c)}
 function rlOrder(a){const dir=rlStorage.getItem('qso_order')==='old'?1:-1;return [...a].sort((x,y)=>dir*String(x.utc||`${x.date}T${x.time}`).localeCompare(String(y.utc||`${y.date}T${y.time}`)));}
 function rlOrderButton(body,render){const b=document.createElement('button');b.type='button';const paint=()=>b.textContent=rlStorage.getItem('qso_order')==='old'?'↑ Più vecchi':'↓ Più recenti';paint();body.closest('table').parentElement.before(b);b.onclick=()=>{rlStorage.setItem('qso_order',rlStorage.getItem('qso_order')==='old'?'new':'old');paint();render()};}
@@ -33,7 +48,7 @@ function rlLoadCty(){
  return rlCtyPending;
 }
 async function rlRemoteCluster(path,data){
- if(path==='cluster/connect'||path==='cluster/disconnect'){const d=path==='cluster/disconnect'?{source:'off'}:data;if(!['off','rbn','dx','both'].includes(d.source))throw Error('Sorgente non valida');if(d.source!=='off'){const u=rlRemoteURL(rlStorage.getItem('remote_cluster_url'));if(!rlRemoteToken(u))throw Error('Inserisci prima la chiave privata del cluster');}rlSelection={source:d.source,dx_node:d.dx_node==='dxfun'?'dxfun':'hrdlog'};rlGeneration++;}
+ if(path==='cluster/connect'||path==='cluster/disconnect'){const d=path==='cluster/disconnect'?{source:'off'}:data;if(!['off','rbn','dx','both'].includes(d.source))throw Error('Sorgente non valida');if(d.source!=='off'){const u=rlRemoteURL(rlStorage.getItem('remote_cluster_url'));if(!rlRemoteToken(u))throw Error('Inserisci prima la chiave privata del cluster');}rlSetSelection({source:d.source,dx_node:d.dx_node});}
  const selection={...rlSelection},generation=rlGeneration;
  const empty={ok:true,...selection,generation,instance:'local',cursor:0,received:0,received_by_source:{RBN:0,DX:0},spots:[],status:'Disconnesso'};
  if(selection.source==='off')return empty;
@@ -43,7 +58,7 @@ async function rlRemoteCluster(path,data){
  const station=location.pathname.endsWith('station.html');if(!station)await rlLoadCty();const spots=j.spots.filter(x=>names.includes(x.source)&&Number.isFinite(x.freq)&&Number.isFinite(x.ts)&&Date.now()/1000-x.ts<300).map(x=>({...x,source:x.source==='RBN'?'RBN':'DX',dx_node:selection.dx_node,time:x.ts,freq:station?x.freq:x.freq/1000}));
  return {...empty,instance:String(j.instance),cursor:Number(j.cursor),spots,received:spots.length,received_by_source:{RBN:spots.filter(x=>x.source==='RBN').length,DX:spots.filter(x=>x.source==='DX').length},status:names.map(n=>n+': '+(j.states[n]||'Non disponibile')).join(' · ')};
 }
-function rlClusterControls(sel,node,btn,refresh){btn.textContent='Connetti / Applica';const stop=document.createElement('button');stop.type='button';stop.textContent='Disconnetti';stop.onclick=()=>{sel.value='off';btn.click()};const cfg=document.createElement('button');cfg.type='button';cfg.textContent='URL cluster remoto';cfg.onclick=()=>{const v=prompt('URL HTTPS del servizio, incluso /feed',rlStorage.getItem('remote_cluster_url')||'');if(v===null)return;try{const u=rlRemoteURL(v);if(rlStorage.getItem('remote_cluster_url')!==u.href){sessionStorage.removeItem(RL_TOKEN_SESSION);rlSelection.source='off';rlGeneration++;sel.value='off'}rlStorage.setItem('remote_cluster_url',u.href);refresh()}catch{alert('URL HTTPS non valido')}};const key=document.createElement('button');key.type='button';key.textContent='Chiave cluster';key.onclick=()=>rlTokenDialog(refresh);btn.after(stop,cfg,key);window.addEventListener('online',refresh);}
+function rlClusterControls(sel,node,btn,refresh){sel.value=rlSelection.source;node.value=rlSelection.dx_node;btn.textContent='Connetti / Applica';const stop=document.createElement('button');stop.type='button';stop.textContent='Disconnetti';stop.onclick=()=>{sel.value='off';btn.click()};const cfg=document.createElement('button');cfg.type='button';cfg.textContent='URL cluster remoto';cfg.onclick=()=>{const v=prompt('URL HTTPS del servizio, incluso /feed',rlStorage.getItem('remote_cluster_url')||'');if(v===null)return;try{const u=rlRemoteURL(v);if(rlStorage.getItem('remote_cluster_url')!==u.href){sessionStorage.removeItem(RL_TOKEN_SESSION);rlSetSelection({source:'off',dx_node:node.value});sel.value='off'}rlStorage.setItem('remote_cluster_url',u.href);refresh()}catch{alert('URL HTTPS non valido')}};const key=document.createElement('button');key.type='button';key.textContent='Chiave cluster';key.onclick=()=>rlTokenDialog(refresh);btn.after(stop,cfg,key);window.addEventListener('online',refresh);window.addEventListener('pageshow',e=>{if(e.persisted){rlRestoreSelection();delete sel.dataset.dirty;delete node.dataset.dirty;sel.value=rlSelection.source;node.value=rlSelection.dx_node;refresh()}});}
 function rlContestAlert(list,refresh){const b=document.createElement('button');b.type='button';b.textContent='CALL ALERT';b.onclick=()=>{const v=prompt('Nominativi separati da spazio',rlStorage.getItem('contest_alert_calls')||'');if(v!==null){rlStorage.setItem('contest_alert_calls',v.toUpperCase());mark();refresh()}};list.before(b);function mark(){const calls=(rlStorage.getItem('contest_alert_calls')||'').split(/[\s,;]+/);for(const el of list.querySelectorAll('button[data-spot-key]'))el.classList.toggle('rlAlert',calls.includes(el.dataset.spotKey.split('|')[0]));}new MutationObserver(mark).observe(list,{childList:true});mark();}
 
 /* Explicit, authenticated DXFUN posting. No automatic retries. */
